@@ -14,3 +14,16 @@ jobs:
         run: make
       - name: Test
         run: make test
+
+  rtl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Icarus Verilog and Verilator
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator
+      - name: Lint
+        run: make rtl-lint
+      - name: Verilog core vs. emu
+        run: make rtl-test
+      - name: Lockstep co-simulation
+        run: make rtl-cosim

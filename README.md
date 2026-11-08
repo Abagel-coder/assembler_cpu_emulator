@@ -30,9 +30,10 @@ assembler, and an emulator form a source → assembly → binary → execution s
 ## Build & test
 
 ```sh
-make          # builds mcc, asm, emu, disasm, dbg, pipe, bin2hex into build/
-make test     # CPU, assembler, integration, pipeline, compiler, debugger, and round-trip suites
-make rtl-test # Verilog core vs. emu on every example (needs Icarus Verilog)
+make           # builds mcc, asm, emu, disasm, dbg, pipe, bin2hex into build/
+make test      # CPU, assembler, integration, pipeline, compiler, debugger, and round-trip suites
+make rtl-test  # Verilog core vs. emu on every example (needs Icarus Verilog)
+make rtl-cosim # Verilog core and emu's core in lockstep, plus random programs (needs Verilator)
 ```
 
 ## Quick start
@@ -281,9 +282,21 @@ console, then prints the same register dump as `emu`.
 opcodes, bad addresses, the stack crossing the device addresses, and console
 input. `make rtl-lint` checks the RTL with Verilator.
 
+`make rtl-cosim` builds `sim/cosim.cpp`, which runs `cpu.c` and the Verilator
+build of the core in lockstep. After every instruction it compares registers, PC,
+SP, flags, memory and console output; at the first difference it prints the
+instruction, the values that differ and the instructions before it. It runs every
+example, the `tests/rtl/` programs and 500 random programs from
+`tools/randprog.py`, which mix every instruction with loops, nested calls, deep
+stacks, console I/O, random bits in unused instruction fields, and faults.
+`RANDOM_PROGRAMS` and `RANDOM_SEED` set the count and the first seed; failing
+random programs are copied to `build/cosim-fail/`.
+
 ```sh
 ./build/bin2hex bs.bin > bs.hex              # $readmemh image of all 64 KB
 vvp build/cpu_single.vvp +hex=bs.hex         # program output, then the register dump
+./build/cosim bs.bin                         # lockstep run: instruction count, how it ended
+python3 tools/randprog.py --seed 7 out       # out/rand_00007.asm and its console input
 ```
 
 ---
@@ -300,12 +313,13 @@ src/       cpu.c memory.c isa.c device.c        # emulator core + MMIO devices
            main_emu.c main_asm.c disasm.c main_pipe.c main_dbg.c main_cc.c
            bin2hex.c
 rtl/       isa.vh alu.v regfile.v cpu_single.v # Verilog core
-sim/       tb.v                                # Icarus testbench
+sim/       tb.v cosim.cpp                      # Icarus testbench, Verilator lockstep harness
 examples/  factorial fibonacci bubble_sort nested_loops gcd recursive
            streaming ooo mmio                  # .asm
            straight factorial control funcs fib pointers arrays   # .c
 tests/     test_cpu_core test_assembler test_integration test_pipe test_compiler
-           roundtrip.sh dbg_test.sh cc_test.sh cc_difftest.sh rtl_test.sh
-           rtl/                                # Verilog core edge-case programs
+           roundtrip.sh dbg_test.sh cc_test.sh cc_difftest.sh
+           rtl_test.sh rtl_cosim.sh rtl/       # Verilog core tests and edge-case programs
 tools/     run_suite.sh (CSV sweeps)  plot.py (SVG charts)
+           randprog.py (random programs for rtl-cosim)
 ```

@@ -8,8 +8,9 @@ CORE_SRC := src/memory.c src/cpu.c src/isa.c src/device.c
 ASM_SRC  := src/lexer.c src/parser.c src/encoder.c src/isa.c
 CC_SRC   := src/clexer.c src/cparser.c src/cgen.c
 RTL_SRC  := rtl/alu.v rtl/regfile.v rtl/cpu_single.v
+CORE_OBJ := $(patsubst src/%.c,$(BUILD)/core/%.o,$(CORE_SRC))
 
-.PHONY: all test rtl-test rtl-lint clean
+.PHONY: all test rtl-test rtl-lint rtl-cosim clean
 
 all: $(BUILD)/emu $(BUILD)/asm $(BUILD)/disasm $(BUILD)/pipe $(BUILD)/dbg $(BUILD)/mcc \
      $(BUILD)/bin2hex
@@ -51,7 +52,8 @@ test: $(BUILD)/test_cpu_core $(BUILD)/test_assembler $(BUILD)/test_integration \
 	sh tests/cc_test.sh
 	sh tests/cc_difftest.sh
 
-# Verilog core: needs Icarus Verilog (rtl-test) and Verilator (rtl-lint) on PATH.
+# Verilog core: needs Icarus Verilog (rtl-test), Verilator (rtl-lint, rtl-cosim)
+# and Python 3 (rtl-cosim) on PATH.
 $(BUILD)/cpu_single.vvp: sim/tb.v $(RTL_SRC) rtl/isa.vh | $(BUILD)
 	iverilog -g2005 -Wall -Irtl -s tb -o $@ sim/tb.v $(RTL_SRC)
 
@@ -60,6 +62,23 @@ rtl-test: $(BUILD)/cpu_single.vvp $(BUILD)/bin2hex $(BUILD)/emu $(BUILD)/asm $(B
 
 rtl-lint:
 	verilator --lint-only -Wall -Irtl --top-module cpu_single $(RTL_SRC)
+
+$(BUILD)/core/%.o: src/%.c | $(BUILD)/core
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/core:
+	mkdir -p $@
+
+$(BUILD)/libcore.a: $(CORE_OBJ)
+	ar rcs $@ $^
+
+$(BUILD)/cosim: sim/cosim.cpp $(RTL_SRC) rtl/isa.vh $(BUILD)/libcore.a
+	verilator --cc --exe --build -j 0 -Irtl --top-module cpu_single -Mdir $(BUILD)/cosim.dir \
+	    -CFLAGS -std=c++17 -CFLAGS -Wno-unknown-warning-option -CFLAGS -I$(CURDIR)/include -o $(CURDIR)/$@ \
+	    sim/cosim.cpp $(RTL_SRC) $(CURDIR)/$(BUILD)/libcore.a
+
+rtl-cosim: $(BUILD)/cosim $(BUILD)/asm $(BUILD)/mcc
+	sh tests/rtl_cosim.sh
 
 $(BUILD)/test_cpu_core: tests/test_cpu_core.c $(CORE_SRC) | $(BUILD)
 	$(CC) $(CFLAGS) $^ -o $@
