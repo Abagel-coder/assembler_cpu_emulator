@@ -223,6 +223,85 @@ static void test_mmio(void) {
     CHECK(mem_read32(&mem, 0xE000) == 0);       /* device store bypassed RAM */
 }
 
+static void test_shift_count_uses_low_5_bits(void) {
+    CPU cpu; Memory mem;
+    /* 1 << 33 shifts by 1; 0xFFFFFFFF >> 32 shifts by 0 */
+    uint32_t prog[] = {
+        ENCODE_INSTR(OP_LOADI, 0, 0, 1),
+        ENCODE_INSTR(OP_LOADI, 1, 0, 33),
+        ENCODE_INSTR(OP_SHL,   0, 1, 0),
+        ENCODE_INSTR(OP_LOADI, 2, 0, -1),
+        ENCODE_INSTR(OP_LOADI, 3, 0, 32),
+        ENCODE_INSTR(OP_SHR,   2, 3, 0),
+        ENCODE_INSTR(OP_HALT,  0, 0, 0),
+    };
+    load_and_run(&cpu, &mem, prog, sizeof prog / sizeof prog[0]);
+    CHECK(cpu.regs[0] == 2);
+    CHECK(cpu.regs[2] == 0xFFFFFFFFu);
+}
+
+static void test_unaligned_load_halts(void) {
+    CPU cpu; Memory mem;
+    uint32_t prog[] = {
+        ENCODE_INSTR(OP_LOADI, 1, 0, 4096),
+        ENCODE_INSTR(OP_LOADI, 0, 0, 5),
+        ENCODE_INSTR(OP_LOAD,  0, 1, 2),      /* [R1+2] is not word-aligned */
+        ENCODE_INSTR(OP_LOADI, 2, 0, 99),     /* must not execute */
+        ENCODE_INSTR(OP_HALT,  0, 0, 0),
+    };
+    load_and_run(&cpu, &mem, prog, sizeof prog / sizeof prog[0]);
+    CHECK(cpu.halted == 1);
+    CHECK(cpu.regs[0] == 5);
+    CHECK(cpu.regs[2] == 0);
+    CHECK(cpu.pc == 12);
+}
+
+static void test_unaligned_store_halts(void) {
+    CPU cpu; Memory mem;
+    uint32_t prog[] = {
+        ENCODE_INSTR(OP_LOADI, 1, 0, 4096),
+        ENCODE_INSTR(OP_LOADI, 0, 0, 7),
+        ENCODE_INSTR(OP_STORE, 1, 0, 1),      /* [R1+1] */
+        ENCODE_INSTR(OP_LOADI, 2, 0, 99),
+        ENCODE_INSTR(OP_HALT,  0, 0, 0),
+    };
+    load_and_run(&cpu, &mem, prog, sizeof prog / sizeof prog[0]);
+    CHECK(cpu.halted == 1);
+    CHECK(cpu.regs[2] == 0);
+    CHECK(mem_read32(&mem, 4096) == 0 && mem_read32(&mem, 4100) == 0);
+}
+
+static void test_pop_empty_stack_halts(void) {
+    CPU cpu; Memory mem;
+    /* SP starts at the top of memory, so this POP would read past the end */
+    uint32_t prog[] = {
+        ENCODE_INSTR(OP_LOADI, 0, 0, 5),
+        ENCODE_INSTR(OP_POP,   0, 0, 0),
+        ENCODE_INSTR(OP_LOADI, 2, 0, 99),
+        ENCODE_INSTR(OP_HALT,  0, 0, 0),
+    };
+    load_and_run(&cpu, &mem, prog, sizeof prog / sizeof prog[0]);
+    CHECK(cpu.halted == 1);
+    CHECK(cpu.regs[0] == 5);
+    CHECK(cpu.regs[2] == 0);
+    CHECK(cpu.sp == MEM_SIZE);
+}
+
+static void test_unaligned_fetch_halts(void) {
+    CPU cpu; Memory mem;
+    /* halts at the bad target without executing anything there */
+    uint32_t prog[] = {
+        ENCODE_INSTR(OP_JMP,   0, 0, 6),
+        ENCODE_INSTR(OP_LOADI, 0, 0, 99),
+        ENCODE_INSTR(OP_HALT,  0, 0, 0),
+    };
+    load_and_run(&cpu, &mem, prog, sizeof prog / sizeof prog[0]);
+    CHECK(cpu.halted == 1);
+    CHECK(cpu.pc == 6);
+    CHECK(cpu.icount == 1);
+    CHECK(cpu.regs[0] == 0);
+}
+
 int main(void) {
     test_arithmetic();
     test_mmio();
@@ -237,6 +316,11 @@ int main(void) {
     test_call_ret();
     test_conditional_jumps();
     test_signed_jg_jl();
+    test_shift_count_uses_low_5_bits();
+    test_unaligned_load_halts();
+    test_unaligned_store_halts();
+    test_pop_empty_stack_halts();
+    test_unaligned_fetch_halts();
 
     if (failures == 0) {
         printf("all CPU core tests passed\n");

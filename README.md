@@ -18,6 +18,8 @@ assembler, and an emulator form a source → assembly → binary → execution s
   3-way tournament choosers, a configurable cache hierarchy, in-order superscalar
   issue (1–4 wide), and a Tomasulo-style out-of-order engine, reporting CPI, IPC,
   MPKI, miss rate, and AMAT
+- **`rtl/`** — single-cycle Verilog implementation of the ISA, checked against
+  `emu`; see [Verilog core](#verilog-core)
 
 ```
   program.asm ──▶ [ asm ] ──▶ program.bin ──┬──▶ [ emu ]    functional run + MIPS
@@ -28,8 +30,9 @@ assembler, and an emulator form a source → assembly → binary → execution s
 ## Build & test
 
 ```sh
-make          # builds mcc, asm, emu, disasm, dbg, pipe into build/
+make          # builds mcc, asm, emu, disasm, dbg, pipe, bin2hex into build/
 make test     # CPU, assembler, integration, pipeline, compiler, debugger, and round-trip suites
+make rtl-test # Verilog core vs. emu on every example (needs Icarus Verilog)
 ```
 
 ## Quick start
@@ -54,11 +57,14 @@ make test     # CPU, assembler, integration, pipeline, compiler, debugger, and r
 32-bit fixed-width instructions: 6-bit opcode, two 3-bit register fields, 20-bit
 sign-extended immediate. Registers `R0`–`R7`, `PC`, `SP`, and `FLAGS` (Zero,
 Carry, Overflow, Negative). Memory is 64 KB, byte-addressable, little-endian;
-the stack grows down from the top.
+the stack grows down from the top. Word accesses (instruction fetch, `LOAD`/`STORE`,
+and the stack) must be 4-byte aligned and inside memory; any other address halts
+the CPU with an error. Shift counts use the low 5 bits of the source register.
 
 Addresses `0xE000`–`0xE00F` are memory-mapped device registers: `LOAD`/`STORE`
 there reach devices instead of RAM — `0xE000` prints a decimal integer, `0xE004`
 prints a byte as a character, `0xE008` reads an integer, `0xE00C` halts.
+`PUSH`/`POP`/`CALL`/`RET` always use RAM.
 
 | Category         | Mnemonics                                       |
 |------------------|-------------------------------------------------|
@@ -261,6 +267,27 @@ dependency chain does not allow.
 
 ---
 
+## Verilog core
+
+`rtl/cpu_single.v` implements the ISA in Verilog-2005, one instruction per clock.
+Memory and I/O sit outside the core behind ports, and after each clock edge a
+retire port reports the completed instruction and the architectural state.
+`sim/tb.v` runs the core in Icarus Verilog with 64 KB of RAM and a stdin/stdout
+console, then prints the same register dump as `emu`.
+
+`make rtl-test` runs every example (assembly and compiled C) and the programs in
+`tests/rtl/` on both `emu` and the core, and requires byte-identical output. The
+`tests/rtl/` programs cover shift counts, flag updates, divide by zero, illegal
+opcodes, bad addresses, the stack crossing the device addresses, and console
+input. `make rtl-lint` checks the RTL with Verilator.
+
+```sh
+./build/bin2hex bs.bin > bs.hex              # $readmemh image of all 64 KB
+vvp build/cpu_single.vvp +hex=bs.hex         # program output, then the register dump
+```
+
+---
+
 ## Project layout
 
 ```
@@ -271,10 +298,14 @@ src/       cpu.c memory.c isa.c device.c        # emulator core + MMIO devices
            clexer.c cparser.c cgen.c           # C compiler (lexer, parser, codegen)
            bpred.c cache.c pipe_sim.c          # microarchitecture model
            main_emu.c main_asm.c disasm.c main_pipe.c main_dbg.c main_cc.c
+           bin2hex.c
+rtl/       isa.vh alu.v regfile.v cpu_single.v # Verilog core
+sim/       tb.v                                # Icarus testbench
 examples/  factorial fibonacci bubble_sort nested_loops gcd recursive
            streaming ooo mmio                  # .asm
            straight factorial control funcs fib pointers arrays   # .c
 tests/     test_cpu_core test_assembler test_integration test_pipe test_compiler
-           roundtrip.sh dbg_test.sh cc_test.sh cc_difftest.sh
+           roundtrip.sh dbg_test.sh cc_test.sh cc_difftest.sh rtl_test.sh
+           rtl/                                # Verilog core edge-case programs
 tools/     run_suite.sh (CSV sweeps)  plot.py (SVG charts)
 ```

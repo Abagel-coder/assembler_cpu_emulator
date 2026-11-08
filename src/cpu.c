@@ -61,7 +61,22 @@ static void exec_sub(CPU *cpu, Instruction ins) {
     set_zn(cpu, r);
 }
 
+/* Word accesses must be 4-byte aligned and inside memory; anything else halts. */
+static int word_ok(uint32_t addr) {
+    return (addr & 3) == 0 && addr <= MEM_SIZE - 4;
+}
+
+static void bad_access(CPU *cpu, uint32_t addr) {
+    fprintf(stderr, "bad memory access 0x%x at PC=0x%x\n", addr, cpu->pc - 4);
+    cpu->halted = 1;
+}
+
 void cpu_step(CPU *cpu) {
+    if (!word_ok(cpu->pc)) {
+        fprintf(stderr, "bad fetch address 0x%x\n", cpu->pc);
+        cpu->halted = 1;
+        return;
+    }
     uint32_t raw = mem_read32(cpu->mem, cpu->pc);
     Instruction ins = {
         .opcode = DECODE_OPCODE(raw),
@@ -128,13 +143,13 @@ void cpu_step(CPU *cpu) {
             break;
         }
         case OP_SHL: {
-            uint32_t r = cpu->regs[ins.rdest] << cpu->regs[ins.rsrc];
+            uint32_t r = cpu->regs[ins.rdest] << (cpu->regs[ins.rsrc] & 31);
             cpu->regs[ins.rdest] = r;
             set_zn(cpu, r);
             break;
         }
         case OP_SHR: {
-            uint32_t r = cpu->regs[ins.rdest] >> cpu->regs[ins.rsrc];
+            uint32_t r = cpu->regs[ins.rdest] >> (cpu->regs[ins.rsrc] & 31);
             cpu->regs[ins.rdest] = r;
             set_zn(cpu, r);
             break;
@@ -145,6 +160,7 @@ void cpu_step(CPU *cpu) {
             break;
         case OP_LOAD: {
             uint32_t addr = cpu->regs[ins.rsrc] + (uint32_t)ins.imm;
+            if (!word_ok(addr)) { bad_access(cpu, addr); break; }
             cpu->regs[ins.rdest] = mmio_is_device(addr)
                 ? mmio_load(addr) : mem_read32(cpu->mem, addr);
             break;
@@ -152,6 +168,7 @@ void cpu_step(CPU *cpu) {
         case OP_STORE: {
             uint32_t addr = cpu->regs[ins.rdest] + (uint32_t)ins.imm;
             uint32_t val = cpu->regs[ins.rsrc];
+            if (!word_ok(addr)) { bad_access(cpu, addr); break; }
             if (mmio_is_device(addr)) mmio_store(cpu, addr, val);
             else mem_write32(cpu->mem, addr, val);
             break;
@@ -159,11 +176,15 @@ void cpu_step(CPU *cpu) {
         case OP_LOADI:
             cpu->regs[ins.rdest] = (uint32_t)ins.imm;
             break;
-        case OP_PUSH:
-            cpu->sp -= 4;
-            mem_write32(cpu->mem, cpu->sp, cpu->regs[ins.rdest]);
+        case OP_PUSH: {
+            uint32_t addr = cpu->sp - 4;
+            if (!word_ok(addr)) { bad_access(cpu, addr); break; }
+            mem_write32(cpu->mem, addr, cpu->regs[ins.rdest]);
+            cpu->sp = addr;
             break;
+        }
         case OP_POP:
+            if (!word_ok(cpu->sp)) { bad_access(cpu, cpu->sp); break; }
             cpu->regs[ins.rdest] = mem_read32(cpu->mem, cpu->sp);
             cpu->sp += 4;
             break;
@@ -185,12 +206,16 @@ void cpu_step(CPU *cpu) {
             if (cpu->flags.n != cpu->flags.o)
                 cpu->pc = (uint32_t)ins.imm;
             break;
-        case OP_CALL:
-            cpu->sp -= 4;
-            mem_write32(cpu->mem, cpu->sp, cpu->pc);
+        case OP_CALL: {
+            uint32_t addr = cpu->sp - 4;
+            if (!word_ok(addr)) { bad_access(cpu, addr); break; }
+            mem_write32(cpu->mem, addr, cpu->pc);
+            cpu->sp = addr;
             cpu->pc = (uint32_t)ins.imm;
             break;
+        }
         case OP_RET:
+            if (!word_ok(cpu->sp)) { bad_access(cpu, cpu->sp); break; }
             cpu->pc = mem_read32(cpu->mem, cpu->sp);
             cpu->sp += 4;
             break;
@@ -217,6 +242,7 @@ void cpu_step(CPU *cpu) {
 }
 
 static void trace_line(const CPU *cpu) {
+    if (!word_ok(cpu->pc)) return;
     uint32_t raw = mem_read32(cpu->mem, cpu->pc);
     Opcode op = DECODE_OPCODE(raw);
     fprintf(stderr, "PC=%04x  %-5s rd=%u rs=%u imm=%-6d | ",

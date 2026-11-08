@@ -3,3 +3,4 @@ results/
 *.o
 *.bin
 *.dSYM/
+*.hex
