@@ -27,3 +27,5 @@ jobs:
         run: make rtl-test
       - name: Lockstep co-simulation
         run: make rtl-cosim
+      - name: SoC over its serial port vs. emu
+        run: make soc-test

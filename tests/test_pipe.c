@@ -73,6 +73,18 @@ static void check_counts(const char *asmf, uint64_t exp_instr,
     CHECK(fwd >= instr + 4);   /* pipeline fill overhead */
 }
 
+/* Writes a small program for check_counts and returns its path. */
+static const char *asm_text(const char *src) {
+    static const char path[] = "/tmp/pipe_test_src.asm";
+    FILE *f = fopen(path, "w");
+    CHECK(f != NULL);
+    if (f) {
+        fputs(src, f);
+        fclose(f);
+    }
+    return path;
+}
+
 static PipeStats run_bp(const char *asmf, BpKind kind) {
     const char *bin = "/tmp/pipe_test.bin";
     assemble(asmf, bin);
@@ -277,6 +289,10 @@ int main(void) {
     check_counts("examples/factorial.asm", 20, 43, 32);
     check_counts("examples/fibonacci.asm", 66, 138, 88);
     check_counts("examples/bubble_sort.asm", 144, 299, 199);
+    /* CALL resolves in EX (2 empty fetch slots); RET reads its target in MEM (3). */
+    check_counts(asm_text("        CALL f\n        HALT\nf:\n        RET\n"), 3, 12, 12);
+    /* IN reads the console in MEM, so its consumer waits a cycle even with forwarding. */
+    check_counts(asm_text("        IN  R1\n        ADD R1, R1\n        HALT\n"), 3, 9, 8);
 
     check_predictors("examples/factorial.asm");
     check_predictors("examples/fibonacci.asm");

@@ -16,12 +16,18 @@ module cpu_single (
     output             con_rd,       // read an integer into con_rdata
     output     [31:0]  con_wdata,
     input      [31:0]  con_rdata,
+    input              con_ready,    // low: the console access waits
 
     // After a clock edge: retire means one instruction completed at that edge,
     // and arch_* hold the state it left behind.
     output reg         retire,
     output reg [31:0]  retire_pc,
     output reg [31:0]  retire_insn,
+    output reg         retire_we,    // it wrote retire_wdata to RAM word retire_waddr,
+    output reg [15:2]  retire_waddr,
+    output reg [31:0]  retire_wdata,
+    output reg         retire_dec,   // or printed retire_wdata as a decimal line,
+    output reg         retire_chr,   // or printed its low byte
     output     [31:0]  arch_pc,
     output     [255:0] arch_regs,    // R7..R0
     output     [31:0]  arch_sp,
@@ -53,13 +59,14 @@ module cpu_single (
     wire        fetch_ok = pc[1:0] == 2'd0 && pc[31:16] == 16'd0;
     wire        mmio     = addr[31:4] == MMIO_PAGE;
     wire        run      = !rst && !halted && fetch_ok;
+    wire        hold     = (con_dec || con_chr || con_rd) && !con_ready;
 
     reg         rd_we, zn_we, co_we, sp_we, ram_we, dec, chr, rdc, stop;
     reg  [1:0]  cause;
     reg  [31:0] rd_val, sp_val, next_pc;
 
     regfile u_rf (
-        .clk(clk), .rst(rst), .we(run && rd_we), .waddr(rd), .wdata(rd_val),
+        .clk(clk), .rst(rst), .we(run && !hold && rd_we), .waddr(rd), .wdata(rd_val),
         .raddr_a(rd), .raddr_b(rs), .rdata_a(a), .rdata_b(b), .regs(arch_regs)
     );
 
@@ -196,15 +203,20 @@ module cpu_single (
             halt_cause       <= CAUSE_HALT;
             retire_pc        <= 32'd0;
             retire_insn      <= 32'd0;
-        end else if (!halted) begin
+        end else if (!halted && !hold) begin
             if (!fetch_ok) begin
                 halted     <= 1'b1;
                 halt_cause <= CAUSE_BADADDR;
             end else begin
-                retire      <= 1'b1;
-                retire_pc   <= pc;
-                retire_insn <= insn;
-                pc          <= next_pc;
+                retire       <= 1'b1;
+                retire_pc    <= pc;
+                retire_insn  <= insn;
+                retire_we    <= ram_we;
+                retire_waddr <= dmem_addr;
+                retire_wdata <= dmem_wdata;
+                retire_dec   <= dec;
+                retire_chr   <= chr;
+                pc           <= next_pc;
                 if (sp_we) sp <= sp_val;
                 if (zn_we) {fz, fn} <= {alu_z, alu_n};
                 if (co_we) {fc, fo} <= {alu_c, alu_o};

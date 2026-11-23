@@ -1,6 +1,8 @@
 #!/bin/sh
-# Run every example and every tests/rtl program on emu and on the single-cycle
-# Verilog core (sim/tb.v under Icarus); stdout must match byte for byte.
+# Run every example and every tests/rtl program on emu and on the Verilog cores
+# under Icarus (sim/tb.v): the single-cycle core, the pipeline with and without
+# forwarding, the pipeline with each branch predictor, and the pipeline with
+# caches. Each core's stdout must match emu's byte for byte.
 # A program reads stdin from tests/rtl/<name>.in when that file exists.
 B=build
 T=$(mktemp -d)
@@ -13,12 +15,15 @@ fails=0
 check() {   # $1 = label, $2 = stdin file; program in $T/p.bin
     $B/bin2hex "$T/p.bin" > "$T/p.hex"
     $B/emu "$T/p.bin" < "$2" > "$T/emu.out" 2> /dev/null
-    vvp -n $B/cpu_single.vvp +hex="$T/p.hex" < "$2" > "$T/rtl.out" 2> /dev/null
-    if cmp -s "$T/emu.out" "$T/rtl.out"; then
-        echo "rtl OK: $1"
-    else
-        echo "rtl FAIL: $1"; diff "$T/emu.out" "$T/rtl.out"; fails=1
-    fi
+    ok=1
+    for core in cpu_single cpu_pipe cpu_pipe_nofwd cpu_pipe_static cpu_pipe_1bit cpu_pipe_2bit \
+                cpu_pipe_gshare cpu_pipe_tournament cpu_pipe_tournament3 cpu_pipe_cache; do
+        vvp -n $B/$core.vvp +hex="$T/p.hex" < "$2" > "$T/rtl.out" 2> /dev/null
+        if ! cmp -s "$T/emu.out" "$T/rtl.out"; then
+            echo "rtl FAIL: $1 on $core"; diff "$T/emu.out" "$T/rtl.out"; fails=1; ok=0
+        fi
+    done
+    [ $ok = 1 ] && echo "rtl OK: $1"
 }
 
 for f in examples/*.asm tests/rtl/*.asm; do

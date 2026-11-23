@@ -5,9 +5,12 @@
 
 For each seed from S to S+N-1, writes OUTDIR/rand_<seed>.asm and a .in file of
 console input; a seed always gives the same program. Programs use every
-instruction, with bounded loops, nested calls, stack traffic and console I/O,
-and some instructions are encoded with random bits in their unused fields.
-About a third of the programs also contain one fault or device halt.
+instruction, with bounded loops (some only two or three instructions long),
+nested calls, stack traffic, console I/O, branches on flags from arithmetic
+near the signed limits, and runs of branches back to back. Some jumps, calls and
+returns go to the next instruction, an unreachable instruction sits right behind
+some RETs, and some instructions are encoded with random bits in their unused
+fields. About a third of the programs also contain one fault or device halt.
 """
 
 import argparse
@@ -154,9 +157,94 @@ class Program:
         self.alu()
         skip = self.label()
         self.jump(self.rng.choice(["JZ", "JNZ", "JG", "JL", "JMP"]), skip)
-        for _ in range(self.rng.randint(1, 4)):
+        for _ in range(self.rng.randint(0, 4)):
             self.simple()
         self.place(skip)
+
+    def branch_run(self, avoid=()):
+        # Two to four conditional branches on the same flags, each skipping
+        # nothing or one NOP, so that one is fetched right behind another.
+        self.alu(avoid)
+        for _ in range(self.rng.randint(2, 4)):
+            skip = self.label()
+            self.jump(self.rng.choice(["JZ", "JNZ", "JG", "JL"]), skip)
+            if self.rng.random() < 0.4:
+                self.bare("NOP")
+            self.place(skip)
+
+    def big(self, rd, tmp):
+        # A value at or next to 2**31 - 1 or -2**31 (LOADI only takes 20 bits).
+        self.loadi(rd, 1)
+        self.loadi(tmp, 31)
+        self.rr("SHL", rd, tmp)
+        if self.rng.random() < 0.5:
+            self.one("NOT", rd)
+        if self.rng.random() < 0.5:
+            self.loadi(tmp, self.rng.choice([1, -1]))
+            self.rr("ADD", rd, tmp)
+
+    def flag_branch(self):
+        # ADD or SUB near the signed limits often overflows; up to two later
+        # instructions change only Z and N, or no flags, before a branch reads them.
+        a, b, t = self.rng.sample(range(8), 3)
+        for r in (a, b):
+            if self.rng.random() < 0.6:
+                self.big(r, t)
+            else:
+                self.loadi(r, self.rng.choice([0, 1, -1, 2, -2]))
+        self.rr(self.rng.choice(["ADD", "SUB"]), a, b)
+        for _ in range(self.rng.randint(0, 2)):
+            k = self.rng.random()
+            if k < 0.6:
+                self.rr(self.rng.choice(["MUL", "AND", "OR", "XOR", "SHL", "SHR"]), self.reg(), self.reg())
+            elif k < 0.75:
+                self.one("NOT", self.reg())
+            elif k < 0.9:
+                self.loadi(self.reg(), self.value())
+            else:
+                self.bare("NOP")
+        skip = self.label()
+        self.jump(self.rng.choice(["JG", "JL", "JZ", "JNZ"]), skip)
+        for _ in range(self.rng.randint(1, 3)):
+            self.simple()
+        self.place(skip)
+
+    def next_hop(self):
+        # A CALL, or a RET to a pushed address, that goes to the next instruction.
+        nxt = self.label()
+        r = self.reg()
+        if self.rng.random() < 0.5:
+            self.jump("CALL", nxt)
+            self.place(nxt)
+            self.one("POP", r)
+        else:
+            self.asm("LOADI R%d, %s" % (r, nxt))
+            self.one("PUSH", r)
+            self.bare("RET")
+            self.place(nxt)
+
+    def unreachable(self):
+        # Never runs: it sits right behind a RET, where a pipeline has already
+        # fetched it and must drop it.
+        k = self.rng.random()
+        r, s = self.reg(), self.reg()
+        if k < 0.15:
+            self.bare("HALT")
+        elif k < 0.25:
+            op = self.rng.randrange(len(OPCODES), 64)
+            self.items.append(("raw", op << 26 | self.rng.randrange(1 << 26), "undefined opcode 0x%02X" % op))
+        elif k < 0.45:
+            self.one(self.rng.choice(["PUSH", "POP", "OUT", "IN"]), r)
+        elif k < 0.6:
+            self.asm("STORE [R%d%+d], R%d" % (r, 4 * self.rng.randint(-4, 4), s))
+        elif k < 0.7:
+            self.asm("LOAD R%d, [R%d%+d]" % (r, s, self.rng.choice([0, 1, 2, 4])))
+        elif k < 0.8:
+            self.rr("DIV", r, s)
+        elif k < 0.9:
+            self.jump(self.rng.choice(["JMP", "CALL"]), self.rng.choice(self.subs))
+        else:
+            self.bare("RET")
 
     def loop(self):
         count = self.reg()
@@ -165,10 +253,36 @@ class Program:
         self.loadi(count, self.rng.randint(1, 6))
         self.place(top)
         for _ in range(self.rng.randint(1, 6)):
-            self.simple((count,))
+            if self.rng.random() < 0.2:
+                self.branch_run((count,))
+            else:
+                self.simple((count,))
         self.loadi(one, 1)
         self.rr("SUB", count, one)
         self.jump(self.rng.choice(["JNZ", "JG"]), top)
+
+    def tight_loop(self):
+        # A loop of two or three instructions, sometimes run more than once from
+        # an outer loop: each pass fetches the loop branch while the previous
+        # pass's is still in EX or MEM.
+        count = self.reg()
+        one = self.reg((count,))
+        outer = self.reg((count, one)) if self.rng.random() < 0.5 else None
+        self.loadi(one, 1)
+        if outer is not None:
+            again = self.label()
+            self.loadi(outer, self.rng.randint(2, 3))
+            self.place(again)
+        top = self.label()
+        self.loadi(count, self.rng.randint(1, 12))
+        self.place(top)
+        if self.rng.random() < 0.4:
+            self.rr(self.rng.choice(["ADD", "XOR", "MUL", "MOV"]), self.reg((count, one, outer)), self.reg())
+        self.rr("SUB", count, one)
+        self.jump(self.rng.choice(["JNZ", "JG"]), top)
+        if outer is not None:
+            self.rr("SUB", outer, one)
+            self.jump("JNZ", again)
 
     def stack(self):
         regs = [self.reg() for _ in range(self.rng.randint(1, 3))]
@@ -204,14 +318,22 @@ class Program:
 
     def item(self):
         k = self.rng.random()
-        if k < 0.45:
+        if k < 0.36:
             self.simple()
-        elif k < 0.6:
+        elif k < 0.48:
             self.branch()
-        elif k < 0.72:
+        elif k < 0.53:
+            self.flag_branch()
+        elif k < 0.56:
+            self.branch_run()
+        elif k < 0.66:
             self.loop()
-        elif k < 0.84:
+        elif k < 0.72:
+            self.tight_loop()
+        elif k < 0.82:
             self.stack()
+        elif k < 0.86:
+            self.next_hop()
         elif self.subs:
             self.jump("CALL", self.rng.choice(self.subs))
         else:
@@ -228,6 +350,8 @@ class Program:
             else:
                 self.simple()
         self.bare("RET")
+        if self.rng.random() < 0.6:
+            self.unreachable()
 
     def fault(self, kind):
         rng = self.rng
