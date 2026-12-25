@@ -111,6 +111,28 @@ static void test_immediate_overflow_fails(void) {
     CHECK(assemble(in, out) != 0);
 }
 
+static void test_mac4(void) {
+    uint32_t w[16];
+    size_t n = assemble_src("MAC4 R2, R5, R1\nmac4 r7, r0, r6\n", w, 16);
+    CHECK(n == 2);
+    /* opcode 0x1B, rd bits 25-23, rs bits 22-20, rt bits 19-17 */
+    CHECK(w[0] == 0x6D520000u);
+    CHECK(w[1] == 0x6F8C0000u);
+
+    char text[64];
+    isa_disasm(text, sizeof text, 0x6D520000u);
+    CHECK(strcmp(text, "MAC4 R2, R5, R1") == 0);
+    isa_disasm(text, sizeof text, 0x6F8DFFFFu);   /* bits 16-0 are ignored */
+    CHECK(strcmp(text, "MAC4 R7, R0, R6") == 0);
+}
+
+static void test_mac4_needs_three_registers(void) {
+    uint32_t w[16];
+    CHECK(assemble_src("MAC4 R2, R5\n", w, 16) == (size_t)-1);
+    CHECK(assemble_src("MAC4 R2, R5, 1\n", w, 16) == (size_t)-1);
+    CHECK(assemble_src("ADD R2, R5, R1\n", w, 16) == (size_t)-1);
+}
+
 int main(void) {
     test_basic_encoding();
     test_labels_and_branch();
@@ -118,6 +140,8 @@ int main(void) {
     test_comments_and_directives();
     test_undefined_label_fails();
     test_immediate_overflow_fails();
+    test_mac4();
+    test_mac4_needs_three_registers();
 
     if (failures == 0) {
         printf("all assembler tests passed\n");

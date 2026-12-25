@@ -294,6 +294,19 @@ int main(void) {
     /* IN reads the console in MEM, so its consumer waits a cycle even with forwarding. */
     check_counts(asm_text("        IN  R1\n        ADD R1, R1\n        HALT\n"), 3, 9, 8);
 
+    /* MAC4 right after a LOAD of any of its three registers waits a cycle; one
+     * right after a MAC4 whose result it reads does not. It sets no flags. */
+    check_counts(asm_text("        LOAD R2, [R0+0]\n        MAC4 R2, R5, R1\n        HALT\n"), 3, 9, 8);
+    check_counts(asm_text("        LOAD R5, [R0+0]\n        MAC4 R2, R5, R1\n        HALT\n"), 3, 9, 8);
+    check_counts(asm_text("        LOAD R1, [R0+0]\n        MAC4 R2, R5, R1\n        HALT\n"), 3, 9, 8);
+    check_counts(asm_text("        LOAD R3, [R0+0]\n        MAC4 R2, R5, R1\n        HALT\n"), 3, 7, 7);
+    check_counts(asm_text("        MAC4 R2, R5, R1\n        MAC4 R2, R5, R1\n        HALT\n"), 3, 9, 7);
+    check_counts(asm_text("        SUB R0, R1\n        MAC4 R2, R5, R1\n        JNZ 0\n        HALT\n"), 4, 9, 8);
+    check_oracle("tests/rtl/mac4.asm");
+    /* out of order, it takes as long as MUL */
+    CHECK(run_ooo_t(asm_text("        MAC4 R2, R5, R1\n        ADD R2, R1\n        HALT\n"), 2, 64, 0).cycles ==
+          run_ooo_t(asm_text("        MUL R2, R1\n        ADD R2, R1\n        HALT\n"), 2, 64, 0).cycles);
+
     check_predictors("examples/factorial.asm");
     check_predictors("examples/fibonacci.asm");
     check_predictors("examples/bubble_sort.asm");

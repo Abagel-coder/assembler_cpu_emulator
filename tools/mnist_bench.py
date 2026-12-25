@@ -7,7 +7,7 @@ MODEL.npz holds w (784x10) and b (10); TEST.npz holds images (Nx784, 0 to 1) and
 labels. Prints the accuracy of the float and quantized models, runs each kernel in
 bench/mnist/ on the first two test images of each digit, requires the printed
 class and all ten scores to equal numpy's, and reports pipe's cycles and where
-they go. Cycles are for the static predictor, as on the Tang Nano 9K. Needs numpy.
+they go (MAC4 counts as multiply). Cycles are for the static predictor, as on the Tang Nano 9K. Needs numpy.
 """
 
 import argparse
@@ -22,12 +22,12 @@ BUILD = "build/mnist"
 
 # kernel -> (pixel scale, largest weight, weight layout)
 KERNELS = {
-    "plain":              (127, 127, "bytes"),
-    "skip":               (127, 127, "bytes"),
-    "skip_words":         (127, 127, "words"),
-    "skip_pairs":         (4, 31, "pairs"),
-    "packed_timing":      (127, 127, "bytes"),
-    "packed_skip_timing": (127, 127, "bytes"),
+    "plain":       (127, 127, "bytes+128"),
+    "skip":        (127, 127, "bytes+128"),
+    "skip_words":  (127, 127, "words"),
+    "skip_pairs":  (4, 31, "pairs"),
+    "packed":      (127, 127, "bytes"),
+    "packed_skip": (127, 127, "bytes"),
 }
 GROUPS = ["multiply", "add", "load", "store", "unpack", "loop", "final", "stalls"]
 
@@ -51,8 +51,8 @@ def pack_bytes(a):
 def data_words(model, layout, index):
     """The words at SCORES, IMAGE and WEIGHTS."""
     w, bias = model.weights, model.bias
-    if layout == "bytes":            # word j, class k holds pixels 4j to 4j+3
-        w = pack_bytes(w.reshape(196, 4, 10).transpose(0, 2, 1) + 128)
+    if layout.startswith("bytes"):   # word j, class k holds pixels 4j to 4j+3
+        w = pack_bytes(w.reshape(196, 4, 10).transpose(0, 2, 1) + (128 if layout == "bytes+128" else 0))
     elif layout == "pairs":
         w, bias = (a[..., 1::2] * 65536 + a[..., ::2] for a in (w, bias))
     return bias, np.append(pack_bytes(model.pixels[index]), -1), w.ravel()
@@ -61,7 +61,7 @@ def data_words(model, layout, index):
 def expected_scores(model, layout, index):
     """The scores the kernel compares, as unsigned words."""
     s = model.scores[index]
-    if layout == "bytes":
+    if layout == "bytes+128":
         s = s + 128 * model.pixels[index].sum()
     elif layout == "pairs":
         s = s * 65536
@@ -99,7 +99,7 @@ def trace(binary):
 
 
 def group(op, rd):
-    if op == "MUL" and rd == 1:
+    if op == "MAC4" or (op == "MUL" and rd == 1):
         return "multiply"
     if op == "ADD" and rd == 2:
         return "add"
@@ -129,8 +129,6 @@ def measure(kernel, model, layout, index):
     instructions, cycles = pipe_cycles(path + ".bin")
     counts = dict.fromkeys(GROUPS, 0)
     counts["stalls"] = cycles - instructions
-    if kernel.endswith("_timing"):
-        return cycles, counts
 
     steps, printed = trace(path + ".bin")
     if len(steps) != instructions:
@@ -183,8 +181,7 @@ def main():
         fit = np.linalg.lstsq(features[sample], cycles, rcond=None)[0]
         error = np.abs(features[sample] @ fit - cycles).max()
         print(f"{kernel:20}{cycles.mean():8.0f}"
-              + "".join(f"{np.mean([r[1][g] for r in runs]):10.0f}" if not kernel.endswith("_timing")
-                        else f"{'-':>10}" for g in GROUPS)
+              + "".join(f"{np.mean([r[1][g] for r in runs]):10.0f}" for g in GROUPS)
               + f"{(features @ fit).mean():12.0f}{error:11.1f}")
 
 

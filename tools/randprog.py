@@ -18,12 +18,12 @@ import os
 import random
 
 OPCODES = ("NOP HALT ADD SUB MUL DIV AND OR XOR NOT SHL SHR MOV LOAD STORE LOADI "
-           "PUSH POP JMP JZ JNZ JG JL CALL RET IN OUT").split()
+           "PUSH POP JMP JZ JNZ JG JL CALL RET IN OUT MAC4").split()
 OP = {name: code for code, name in enumerate(OPCODES)}
 
 DATA = 0x4000   # loads and stores stay in DATA .. DATA + 0xFFF
 MMIO = 0xE000
-ALU = ["ADD", "ADD", "SUB", "SUB", "MUL", "AND", "OR", "XOR", "SHL", "SHR", "MOV"]
+ALU = ["ADD", "ADD", "SUB", "SUB", "MUL", "AND", "OR", "XOR", "SHL", "SHR", "MOV", "MAC4", "MAC4"]
 VALUES = [0, 1, -1, 2, -2, 31, 32, 33, 0x7FFF, 0x8000, 0x7FFFF, -0x80000]
 SHIFTS = [0, 1, 31, 32, 33, 63, 64, -1]
 FAULTS = ["div0", "illegal", "unaligned", "out_of_range", "bad_jump", "bad_return",
@@ -76,6 +76,9 @@ class Program:
     def rr(self, op, rd, rs):
         self.emit("%s R%d, R%d" % (op, rd, rs), op, rd, rs, self.junk_bits(20))
 
+    def mac4(self, rd, rs, rt):
+        self.emit("MAC4 R%d, R%d, R%d" % (rd, rs, rt), "MAC4", rd, rs, rt << 17 | self.junk_bits(17))
+
     def one(self, op, rd):
         self.emit("%s R%d" % (op, rd), op, rd, self.junk_bits(3), self.junk_bits(20))
 
@@ -112,6 +115,9 @@ class Program:
     def alu(self, avoid=()):
         op = self.rng.choice(ALU)
         rd = self.reg(avoid)
+        if op == "MAC4":
+            self.mac4(rd, self.reg(), self.reg())
+            return
         if op in ("SHL", "SHR") and self.rng.random() < 0.4:
             rs = self.reg(avoid)
             self.loadi(rs, self.rng.choice(SHIFTS))
@@ -199,8 +205,10 @@ class Program:
                 self.rr(self.rng.choice(["MUL", "AND", "OR", "XOR", "SHL", "SHR"]), self.reg(), self.reg())
             elif k < 0.75:
                 self.one("NOT", self.reg())
-            elif k < 0.9:
+            elif k < 0.85:
                 self.loadi(self.reg(), self.value())
+            elif k < 0.95:
+                self.mac4(self.reg(), self.reg(), self.reg())
             else:
                 self.bare("NOP")
         skip = self.label()

@@ -155,6 +155,14 @@ void cpu_step(CPU *cpu) {
             break;
         }
 
+        case OP_MAC4: {
+            uint32_t a = cpu->regs[ins.rsrc], b = cpu->regs[DECODE_RT(raw)], sum = 0;
+            for (int i = 0; i < 32; i += 8)
+                sum += (uint32_t)((int8_t)(a >> i) * (int8_t)(b >> i));
+            cpu->regs[ins.rdest] += sum;      /* flags are left alone */
+            break;
+        }
+
         case OP_MOV:
             cpu->regs[ins.rdest] = cpu->regs[ins.rsrc];
             break;

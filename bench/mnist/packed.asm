@@ -1,6 +1,6 @@
-; Timing model only, its scores are wrong: each ADD into R5 or R6 stands in for a
-; one-cycle packed multiply-accumulate of pixel word R0 with weight word R1 or R2.
-; Two classes per pass over every pixel word.
+; packed_skip.asm without the skipping: two classes per pass over every pixel word.
+; R0 pixel word  R1, R2 weights  R3 image offset  R4 weight offset  R5, R6 scores
+; R7 8 * pass
         LOADI R7, 0
 pair:   LOAD  R5, [R7+0x200]
         LOAD  R6, [R7+0x204]
@@ -10,26 +10,26 @@ word:
         LOAD  R0, [R3+0x560]
         LOAD  R1, [R4+0x580]
         LOAD  R2, [R4+0x584]
-        ADD   R5, R1
-        ADD   R6, R2
+        MAC4  R5, R0, R1
+        MAC4  R6, R0, R2
 
         LOAD  R0, [R3+0x564]
         LOAD  R1, [R4+0x5A8]
         LOAD  R2, [R4+0x5AC]
-        ADD   R5, R1
-        ADD   R6, R2
+        MAC4  R5, R0, R1
+        MAC4  R6, R0, R2
 
         LOAD  R0, [R3+0x568]
         LOAD  R1, [R4+0x5D0]
         LOAD  R2, [R4+0x5D4]
-        ADD   R5, R1
-        ADD   R6, R2
+        MAC4  R5, R0, R1
+        MAC4  R6, R0, R2
 
         LOAD  R0, [R3+0x56C]
         LOAD  R1, [R4+0x5F8]
         LOAD  R2, [R4+0x5FC]
-        ADD   R5, R1
-        ADD   R6, R2
+        MAC4  R5, R0, R1
+        MAC4  R6, R0, R2
 
         LOADI R0, 160
         ADD   R4, R0

@@ -23,6 +23,7 @@ static const MnemEntry MNEMONICS[] = {
     { "STORE", OP_STORE },
     { "JMP", OP_JMP }, { "JZ", OP_JZ }, { "JNZ", OP_JNZ },
     { "JG",  OP_JG }, { "JL", OP_JL }, { "CALL", OP_CALL },
+    { "MAC4", OP_MAC4 },
 };
 
 static const MnemEntry *find_mnem(const char *name) {
@@ -149,6 +150,13 @@ static void parse_instr(P *p, StmtVec *out, const MnemEntry *m, int line) {
             break;
         case OPF_IMM:
             parse_imm_or_label(p, &s);
+            break;
+        case OPF_RD_RS_RT:
+            s.rdest = expect_reg(p);
+            expect(p, T_COMMA, "','");
+            s.rsrc = expect_reg(p);
+            expect(p, T_COMMA, "','");
+            s.imm = sign_extend20((uint32_t)expect_reg(p) << 17);
             break;
     }
 

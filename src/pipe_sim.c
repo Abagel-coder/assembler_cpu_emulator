@@ -46,7 +46,7 @@ typedef struct {
 static int op_latency(Opcode op) {
     switch (op) {
         case OP_DIV:  return 20;
-        case OP_MUL:  return 3;
+        case OP_MUL:  case OP_MAC4: return 3;
         case OP_LOAD: case OP_POP: return 2;
         default:      return 1;
     }
@@ -72,7 +72,7 @@ static int op_sets_flags(Opcode op) {
     }
 }
 
-static void decode_meta(InstInfo *d, Opcode op, uint8_t rd, uint8_t rs) {
+static void decode_meta(InstInfo *d, Opcode op, uint8_t rd, uint8_t rs, uint8_t rt) {
     d->nreads = 0;
     d->has_write = 0;
     d->is_load = 0;
@@ -87,6 +87,12 @@ static void decode_meta(InstInfo *d, Opcode op, uint8_t rd, uint8_t rs) {
         case OP_AND: case OP_OR:  case OP_XOR: case OP_SHL: case OP_SHR:
             d->reads[d->nreads++] = rd;
             d->reads[d->nreads++] = rs;
+            d->has_write = 1; d->write_reg = rd;
+            break;
+        case OP_MAC4:
+            d->reads[d->nreads++] = rd;
+            d->reads[d->nreads++] = rs;
+            d->reads[d->nreads++] = rt;
             d->has_write = 1; d->write_reg = rd;
             break;
         case OP_NOT:
@@ -152,7 +158,7 @@ static void gen_one(Gen *g) {
     int32_t imm = DECODE_IMM(raw);
 
     InstInfo *d = &g->win[g->count & WIN_MASK];
-    decode_meta(d, op, rd, rs);
+    decode_meta(d, op, rd, rs, DECODE_RT(raw));
     d->accesses_mem = 1;
     switch (op) {
         case OP_LOAD:  d->mem_addr = cpu->regs[rs] + (uint32_t)imm; break;

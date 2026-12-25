@@ -31,6 +31,7 @@ const char *opcode_name(Opcode op) {
         case OP_RET:   return "RET";
         case OP_IN:    return "IN";
         case OP_OUT:   return "OUT";
+        case OP_MAC4:  return "MAC4";
         default:       return "???";
     }
 }
@@ -54,6 +55,8 @@ OpFormat opcode_format(Opcode op) {
         case OP_JMP: case OP_JZ: case OP_JNZ:
         case OP_JG:  case OP_JL: case OP_CALL:
             return OPF_IMM;
+        case OP_MAC4:
+            return OPF_RD_RS_RT;
         default:
             return OPF_NONE;
     }
@@ -79,5 +82,8 @@ void isa_disasm(char *buf, size_t n, uint32_t word) {
             else         snprintf(buf, n, "%s [R%u+%d], R%u", nm, rd, imm, rs);
             break;
         case OPF_IMM:    snprintf(buf, n, "%s %d", nm, imm); break;
+        case OPF_RD_RS_RT:
+            snprintf(buf, n, "%s R%u, R%u, R%u", nm, rd, rs, DECODE_RT(word));
+            break;
     }
 }
