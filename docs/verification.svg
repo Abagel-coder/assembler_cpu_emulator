@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="system-ui,Arial,sans-serif">
+<title>What has to match between the C models and the Verilog</title>
+<defs>
+<marker id="a1e9e57" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#1e9e57"/></marker>
+<marker id="b1e9e57" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#1e9e57"/></marker>
+<marker id="a3f6fd1" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#3f6fd1"/></marker>
+<marker id="b3f6fd1" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#3f6fd1"/></marker>
+<marker id="a8e44ad" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#8e44ad"/></marker>
+<marker id="b8e44ad" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#8e44ad"/></marker>
+<marker id="ad9731a" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#d9731a"/></marker>
+<marker id="bd9731a" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#d9731a"/></marker>
+</defs>
+<rect width="1000" height="470" fill="#ffffff"/>
+<text x="500" y="30" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">What has to match between the C models and the Verilog</text>
+<text x="150" y="72" text-anchor="middle" font-size="14" fill="#555" font-weight="600">C model</text>
+<text x="500" y="72" text-anchor="middle" font-size="14" fill="#555" font-weight="600">Must be equal</text>
+<text x="850" y="72" text-anchor="middle" font-size="14" fill="#555" font-weight="600">Verilog pipeline</text>
+<rect x="40" y="90" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="150" y="118.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">emu</text>
+<text x="150" y="137.75" text-anchor="middle" font-size="12.5" fill="#555">runs the whole program</text>
+<rect x="740" y="90" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="850" y="118.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Serial or console output</text>
+<text x="850" y="137.75" text-anchor="middle" font-size="12.5" fill="#555">and the register dump</text>
+<rect x="350" y="90" width="300" height="64" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="500" y="118.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Output and final registers</text>
+<text x="500" y="137.75" text-anchor="middle" font-size="12.5" fill="#555">in simulation and on the board</text>
+<path d="M 260 122 L 350 122" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 740 122 L 650 122" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<rect x="40" y="174" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="150" y="202.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">cpu.c</text>
+<text x="150" y="221.75" text-anchor="middle" font-size="12.5" fill="#555">steps with the core</text>
+<rect x="740" y="174" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="850" y="202.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Retire port</text>
+<text x="850" y="221.75" text-anchor="middle" font-size="12.5" fill="#555">reports each instruction</text>
+<rect x="350" y="174" width="300" height="64" rx="8" fill="#e8f7ee" stroke="#1e9e57" stroke-width="1.5"/>
+<text x="500" y="202.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">State after every instruction</text>
+<text x="500" y="221.75" text-anchor="middle" font-size="12.5" fill="#555">registers, PC, SP, flags, memory</text>
+<path d="M 260 206 L 350 206" fill="none" stroke="#1e9e57" stroke-width="2" marker-end="url(#a1e9e57)"/>
+<path d="M 740 206 L 650 206" fill="none" stroke="#1e9e57" stroke-width="2" marker-end="url(#a1e9e57)"/>
+<rect x="40" y="258" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="150" y="286.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">pipe</text>
+<text x="150" y="305.75" text-anchor="middle" font-size="12.5" fill="#555">predicts the timing</text>
+<rect x="740" y="258" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="850" y="286.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Clock cycles</text>
+<text x="850" y="305.75" text-anchor="middle" font-size="12.5" fill="#555">counted in simulation</text>
+<rect x="350" y="258" width="300" height="64" rx="8" fill="#fdf1e6" stroke="#d9731a" stroke-width="1.5"/>
+<text x="500" y="286.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Total cycles</text>
+<text x="500" y="305.75" text-anchor="middle" font-size="12.5" fill="#555">each predictor, four cache setups</text>
+<path d="M 260 290 L 350 290" fill="none" stroke="#d9731a" stroke-width="2" marker-end="url(#ad9731a)"/>
+<path d="M 740 290 L 650 290" fill="none" stroke="#d9731a" stroke-width="2" marker-end="url(#ad9731a)"/>
+<rect x="40" y="342" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="150" y="370.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">bpred.c, cache.c</text>
+<text x="150" y="389.75" text-anchor="middle" font-size="12.5" fill="#555">the models inside pipe</text>
+<rect x="740" y="342" width="220" height="64" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="850" y="370.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Predictor and cache tags</text>
+<text x="850" y="389.75" text-anchor="middle" font-size="12.5" fill="#555">reported on the retire port</text>
+<rect x="350" y="342" width="300" height="64" rx="8" fill="#f5ecf9" stroke="#8e44ad" stroke-width="1.5"/>
+<text x="500" y="370.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Every prediction, hit and miss</text>
+<text x="500" y="389.75" text-anchor="middle" font-size="12.5" fill="#555">one by one, not just the totals</text>
+<path d="M 260 374 L 350 374" fill="none" stroke="#8e44ad" stroke-width="2" marker-end="url(#a8e44ad)"/>
+<path d="M 740 374 L 650 374" fill="none" stroke="#8e44ad" stroke-width="2" marker-end="url(#a8e44ad)"/>
+<text x="500" y="448" text-anchor="middle" font-size="12.5" fill="#555">In simulation: 28 named and 500 random programs. The cycle check leaves out the 39 that end on a bad fetch.</text>
+</svg>

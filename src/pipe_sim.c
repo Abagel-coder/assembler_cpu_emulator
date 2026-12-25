@@ -20,7 +20,8 @@
 #include <stdlib.h>
 
 #define FLAG_REG        8
-#define CONTROL_PENALTY 2
+#define CONTROL_PENALTY 2           /* branch, JMP, CALL: resolved in EX */
+#define RET_PENALTY     3           /* RET reads its target from the stack in MEM */
 #define WIN_CAP         32          /* >> max instructions in flight */
 #define WIN_MASK        (WIN_CAP - 1)
 #define GEN_LIMIT       50000000L
@@ -34,6 +35,7 @@ typedef struct {
     int is_control;
     int is_conditional;
     int taken_control;    /* actual outcome: fetch was redirected */
+    int penalty;          /* fetch slots lost when fetch is redirected */
     uint32_t pc;
     uint32_t target;      /* actual next pc when taken */
     int accesses_mem;
@@ -77,6 +79,7 @@ static void decode_meta(InstInfo *d, Opcode op, uint8_t rd, uint8_t rs) {
     d->sets_flags = op_sets_flags(op);
     d->is_control = op_is_control(op);
     d->is_conditional = op_is_conditional(op);
+    d->penalty = op == OP_RET ? RET_PENALTY : CONTROL_PENALTY;
     d->latency = op_latency(op);
 
     switch (op) {
@@ -103,8 +106,12 @@ static void decode_meta(InstInfo *d, Opcode op, uint8_t rd, uint8_t rs) {
             d->reads[d->nreads++] = rd;
             d->reads[d->nreads++] = rs;
             break;
-        case OP_LOADI: case OP_IN:
+        case OP_LOADI:
             d->has_write = 1; d->write_reg = rd;
+            break;
+        case OP_IN:                     /* reads the console in MEM */
+            d->has_write = 1; d->write_reg = rd;
+            d->is_load = 1;
             break;
         case OP_PUSH: case OP_OUT:
             d->reads[d->nreads++] = rd;
@@ -203,7 +210,7 @@ static int needs_stall(const Gen *g, long id, long ex, long mem, int fwd) {
 static long control_penalty(BPredictor *bp, BpKind kind, const InstInfo *d,
                             PipeStats *st) {
     if (kind == BP_NONE) {
-        return d->taken_control ? CONTROL_PENALTY : 0;
+        return d->taken_control ? d->penalty : 0;
     }
 
     int pred_taken = d->is_conditional ? bp_predict(bp, d->pc) : 1;
@@ -225,7 +232,7 @@ static long control_penalty(BPredictor *bp, BpKind kind, const InstInfo *d,
     }
     if (actual) btb_update(bp, d->pc, d->target);
 
-    return mispredict ? CONTROL_PENALTY : 0;
+    return mispredict ? d->penalty : 0;
 }
 
 PipeStats pipe_run(Memory *mem, PipeConfig cfg) {

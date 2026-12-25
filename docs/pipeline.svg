@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 480" font-family="system-ui,Arial,sans-serif">
+<title>The five-stage pipeline (rtl/cpu_pipe.v)</title>
+<defs>
+<marker id="a1e9e57" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#1e9e57"/></marker>
+<marker id="b1e9e57" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#1e9e57"/></marker>
+<marker id="a3f6fd1" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#3f6fd1"/></marker>
+<marker id="b3f6fd1" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#3f6fd1"/></marker>
+<marker id="a8a8f98" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#8a8f98"/></marker>
+<marker id="b8a8f98" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#8a8f98"/></marker>
+<marker id="a8e44ad" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#8e44ad"/></marker>
+<marker id="b8e44ad" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#8e44ad"/></marker>
+<marker id="ad64533" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#d64533"/></marker>
+<marker id="bd64533" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#d64533"/></marker>
+</defs>
+<rect width="1080" height="480" fill="#ffffff"/>
+<text x="540" y="30" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">The five-stage pipeline (rtl/cpu_pipe.v)</text>
+<path d="M 745 180 L 745 145 L 165 145 L 165 180" fill="none" stroke="#d64533" stroke-width="2" marker-end="url(#ad64533)"/>
+<path d="M 560 180 L 560 145" fill="none" stroke="#d64533" stroke-width="2"/>
+<circle cx="560" cy="145" r="4" fill="#d64533"/>
+<text x="655" y="137" text-anchor="middle" font-size="12.5" fill="#d64533">wrong guess: fetch again</text>
+<path d="M 510 180 L 510 90 L 190 90" fill="none" stroke="#ffffff" stroke-width="9"/>
+<path d="M 510 180 L 510 90 L 190 90" fill="none" stroke="#8e44ad" stroke-width="2" marker-end="url(#a8e44ad)"/>
+<text x="350" y="82" text-anchor="middle" font-size="12.5" fill="#8e44ad">outcome updates the tables</text>
+<path d="M 90 115 L 90 180" fill="none" stroke="#8e44ad" stroke-width="2" marker-end="url(#a8e44ad)"/>
+<text x="98" y="137" text-anchor="start" font-size="12.5" fill="#8e44ad">guess</text>
+<rect x="40" y="65" width="150" height="50" rx="8" fill="#f5ecf9" stroke="#8e44ad" stroke-width="1.5"/>
+<text x="115" y="94.9" text-anchor="middle" font-size="14" fill="#1a1a1a" font-weight="600">Predictor + BTB</text>
+<path d="M 955 290 L 955 335 L 575 335 L 575 290" fill="none" stroke="#1e9e57" stroke-width="2" marker-end="url(#a1e9e57)"/>
+<path d="M 780 290 L 780 335" fill="none" stroke="#1e9e57" stroke-width="2"/>
+<circle cx="780" cy="335" r="4" fill="#1e9e57"/>
+<text x="868" y="353" text-anchor="middle" font-size="12.5" fill="#1e9e57">forward results to EX</text>
+<path d="M 80 290 L 80 400" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<text x="88" y="350" text-anchor="start" font-size="12.5" fill="#3f6fd1">PC</text>
+<path d="M 140 400 L 140 290" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<text x="148" y="350" text-anchor="start" font-size="12.5" fill="#3f6fd1">instruction</text>
+<path d="M 500 290 L 500 400" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<text x="492" y="350" text-anchor="end" font-size="12.5" fill="#3f6fd1">address, store data</text>
+<path d="M 715 400 L 715 290" fill="none" stroke="#ffffff" stroke-width="9"/>
+<path d="M 715 400 L 715 290" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<text x="707" y="372" text-anchor="end" font-size="12.5" fill="#3f6fd1">load data</text>
+<rect x="40" y="180" width="150" height="110" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="115" y="224.3" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">IF</text>
+<text x="115" y="243.3" text-anchor="middle" font-size="12.5" fill="#555">fetch at PC</text>
+<text x="115" y="260.3" text-anchor="middle" font-size="12.5" fill="#555">pick the next PC</text>
+<rect x="250" y="180" width="150" height="110" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="325" y="224.3" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">ID</text>
+<text x="325" y="243.3" text-anchor="middle" font-size="12.5" fill="#555">decode</text>
+<text x="325" y="260.3" text-anchor="middle" font-size="12.5" fill="#555">read registers</text>
+<rect x="460" y="180" width="150" height="110" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="535" y="224.3" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">EX</text>
+<text x="535" y="243.3" text-anchor="middle" font-size="12.5" fill="#555">ALU, addresses</text>
+<text x="535" y="260.3" text-anchor="middle" font-size="12.5" fill="#555">resolve branches</text>
+<rect x="670" y="180" width="150" height="110" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="745" y="224.3" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">MEM</text>
+<text x="745" y="243.3" text-anchor="middle" font-size="12.5" fill="#555">load data arrives</text>
+<text x="745" y="260.3" text-anchor="middle" font-size="12.5" fill="#555">resolve RET</text>
+<rect x="880" y="180" width="150" height="110" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="955" y="224.3" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">WB</text>
+<text x="955" y="243.3" text-anchor="middle" font-size="12.5" fill="#555">write registers</text>
+<text x="955" y="260.3" text-anchor="middle" font-size="12.5" fill="#555">halts take effect</text>
+<path d="M 190 235 L 250 235" fill="none" stroke="#8a8f98" stroke-width="2" marker-end="url(#a8a8f98)"/>
+<path d="M 400 235 L 460 235" fill="none" stroke="#8a8f98" stroke-width="2" marker-end="url(#a8a8f98)"/>
+<path d="M 610 235 L 670 235" fill="none" stroke="#8a8f98" stroke-width="2" marker-end="url(#a8a8f98)"/>
+<path d="M 820 235 L 880 235" fill="none" stroke="#8a8f98" stroke-width="2" marker-end="url(#a8a8f98)"/>
+<rect x="40" y="400" width="780" height="50" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="430" y="429.9" text-anchor="middle" font-size="14" fill="#1a1a1a" font-weight="600">Block RAM: one port fetches, the other loads and stores</text>
+</svg>
