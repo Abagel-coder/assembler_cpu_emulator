@@ -343,9 +343,9 @@ the penalty at least 2.
 forwarding, the pipeline with each predictor, and the pipeline with small
 caches, and requires byte-identical output. The `tests/rtl/` programs cover shift counts, flag updates, divide by
 zero, illegal opcodes, bad addresses, the stack crossing the device addresses,
-console input, pipeline hazards, and branches and jumps that share predictor
-and BTB entries with code 4 KB away. `make rtl-lint` checks the RTL with
-Verilator.
+console input, NUL characters, pipeline hazards, and branches and jumps that
+share predictor and BTB entries with code 4 KB away. `make rtl-lint` checks the
+RTL with Verilator.
 
 `make rtl-cosim` builds `sim/cosim.cpp` against the single-cycle core and
 against the pipeline with and without forwarding for no predictor and each

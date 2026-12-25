@@ -14,7 +14,9 @@
 // them: each instruction that retires must hit or miss in the I-cache, and each
 // LOAD, STORE, PUSH, POP, CALL and RET in the D-cache, as pipe's cache code
 // (cache.c) says. The summary gives the instruction count, the core's cycles
-// from reset to the halt, and how the program ended.
+// from reset to the halt, and how the program ended. The exit status is 0 only
+// if the program halted with no difference; stopping at --max (default 10000000
+// instructions) gives 1.
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -125,9 +127,10 @@ std::string quoted(const std::string &s) {
     return q + "\"";
 }
 
+// As emu prints it: nothing for a NUL character.
 void printed(std::string &out, bool dec, bool chr, uint32_t value) {
     if (dec) out += std::to_string(value) + "\n";
-    if (chr) out += static_cast<char>(value & 0xff);
+    if (chr && (value & 0xff) != 0) out += static_cast<char>(value & 0xff);
 }
 
 struct Write {
@@ -440,5 +443,5 @@ int main(int argc, char **argv) {
     printf("%llu instructions, %llu cycles, %s\n", static_cast<unsigned long long>(cpu.icount),
            static_cast<unsigned long long>(cycles), ending(cpu.halted, fetch_fault, top.halt_cause));
     top.final();
-    return 0;
+    return cpu.halted ? 0 : 1;
 }

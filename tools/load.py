@@ -9,7 +9,8 @@ the program's words up to its last nonzero one, the console input's length and
 the input, all little-endian. It then copies what the SoC sends back to stdout,
 up to the 0x00 that ends the run: the program's output, then emu's register
 dump. It exits with status 1 if no 0x00 comes within the timeout (default 60
-seconds after the upload). Needs macOS or Linux.
+seconds after the upload). It warns if the console input is longer than the
+smallest board keeps. Needs macOS or Linux.
 """
 
 import argparse
@@ -21,7 +22,7 @@ import time
 import tty
 
 RAM_WORDS = 16384   # 64 KB
-INPUT_KEPT = 1024   # the SoC keeps this much console input
+INPUT_9K, INPUT_20K = 256, 1024   # bytes of console input each board keeps
 
 
 def open_port(path):
@@ -61,9 +62,9 @@ def main():
             console = f.read()
     if len(console) > 0xFFFF:
         sys.exit("the console input is longer than 65535 bytes")
-    if len(console) > INPUT_KEPT:
-        print("load.py: the SoC reads only the first %d bytes of the console input" % INPUT_KEPT,
-              file=sys.stderr)
+    if len(console) > INPUT_9K:
+        print("load.py: the console input is %d bytes; a Tang Nano 9K reads only the first %d, "
+              "a 20K the first %d" % (len(console), INPUT_9K, INPUT_20K), file=sys.stderr)
 
     message = (b"L" + (len(words) // 4).to_bytes(2, "little") + words +
                len(console).to_bytes(2, "little") + console)

@@ -70,7 +70,7 @@ module tb;
     always @(posedge clk) begin
         if (dmem_we) ram[dmem_addr] <= dmem_wdata;
         if (con_dec) $write("%0d\n", con_wdata);
-        if (con_chr) $write("%c", con_wdata[7:0]);
+        if (con_chr && con_wdata[7:0] != 8'h00) $write("%c", con_wdata[7:0]);
     end
 
     // Read IN mid-cycle so the value is ready at the edge that commits it.

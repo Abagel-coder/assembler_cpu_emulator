@@ -58,7 +58,12 @@ if [ "$N" -gt 0 ]; then
     python3 tools/randprog.py --seed "$SEED" --count "$N" "$T/rand" || exit 1
     ok=0
     for f in "$T"/rand/*.asm; do
-        $B/asm "$f" -o "$T/p.bin" && check "random/$(basename "$f" .asm)" "${f%.asm}.in" 0 && ok=$((ok + 1))
+        name=random/$(basename "$f" .asm)
+        if ! $B/asm "$f" -o "$T/p.bin"; then
+            echo "board FAIL: $name (assembly)"; fails=1
+        elif check "$name" "${f%.asm}.in" 0; then
+            ok=$((ok + 1))
+        fi
     done
     echo "board: $ok of $N random programs match (seeds $SEED-$((SEED + N - 1)))"
 fi
