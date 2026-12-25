@@ -427,8 +427,8 @@ clock, so the PLL divides the 27 MHz oscillator down:
 
 | Board | `BOARD=` | Reset button | Clock | Maximum by nextpnr | Block RAMs | LUTs |
 |---|---|---|--:|--:|--:|--:|
-| Tang Nano 20K | `tangnano20k` (default) | pin 88 | 6.75 MHz | 7.86 MHz | 38 of 46 | 28% |
-| Tang Nano 9K | `tangnano9k` | pin 4 | 3.375 MHz | 4.51 MHz | 26 of 26 | 71% |
+| Tang Nano 20K | `tangnano20k` (default) | pin 88 | 6.75 MHz | 8.18 MHz | 38 of 46 | 28% |
+| Tang Nano 9K | `tangnano9k` | pin 4 | 3.375 MHz | 4.42 MHz | 26 of 26 | 72% |
 
 The 9K's block RAM is too small for 64 KB, so its SoC has no RAM at
 0x8000–0xBFFF (`RAM_HOLE`), the `static` predictor and 256 bytes of console

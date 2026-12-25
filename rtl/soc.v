@@ -93,12 +93,13 @@ module soc #(
     endfunction
 
     wire        b_hole   = RAM_HOLE != 0 && b_addr[13:12] == 2'b10;
+    wire [13:0] b_word   = ram_word(b_addr);
 
     always @(posedge clk) imem_rdata <= ram[ram_word(imem_addr)];
 
     always @(posedge clk)
-        if (b_we && !b_hole) ram[ram_word(b_addr)] <= b_wdata;
-        else dmem_rdata <= ram[ram_word(b_addr)];
+        if (b_we && !b_hole) ram[b_word] <= b_wdata;
+        else dmem_rdata <= ram[b_word];
 
     // Console input, filled by the loader and read by the parser; up to 256
     // bytes go in LUT RAM, to leave the block RAMs for the rest.
