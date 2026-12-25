@@ -24,6 +24,8 @@ assembler, and an emulator form a source → assembly → binary → execution s
   around the pipeline that builds for the Tang Nano 20K and 9K FPGA boards; see
   [Verilog cores](#verilog-cores)
 
+![from C source to hardware](docs/toolchain.svg)
+
 ```
   program.asm ──▶ [ asm ] ──▶ program.bin ──┬──▶ [ emu ]    functional run + MIPS
                   2-pass                     ├──▶ [ disasm ] binary → assembly
@@ -298,6 +300,8 @@ whether its fetch and data access missed in the caches. `sim/tb.v` runs a core
 in Icarus Verilog with 64 KB of RAM and a stdin/stdout console, then prints the
 same register dump as `emu`.
 
+![the five-stage pipeline](docs/pipeline.svg)
+
 The pipeline stalls and drops instructions where `pipe`'s timing model does, so
 it takes exactly the cycles `pipe --predictor P` reports for its predictor P
 (`--no-forward` when forwarding is off, and the cache flags below when it has
@@ -337,6 +341,8 @@ and RET looks up the D-cache as it leaves EX, device addresses and faulting
 accesses included as in `pipe`, and a miss holds the pipeline in MEM for
 `MISS_PENALTY` cycles. Sizes must be powers of two, blocks at least 4 bytes, and
 the penalty at least 2.
+
+![what has to match between the C models and the Verilog](docs/verification.svg)
 
 `make rtl-test` runs every example (assembly and compiled C) and the programs in
 `tests/rtl/` on `emu`, the single-cycle core, the pipeline with and without
@@ -429,6 +435,8 @@ clock, so the PLL divides the 27 MHz oscillator down:
 |---|---|---|--:|--:|--:|--:|
 | Tang Nano 20K | `tangnano20k` (default) | pin 88 | 6.75 MHz | 8.18 MHz | 38 of 46 | 28% |
 | Tang Nano 9K | `tangnano9k` | pin 4 | 3.375 MHz | 4.42 MHz | 26 of 26 | 72% |
+
+![the CPU on the Tang Nano 9K](docs/tangnano9k.svg)
 
 The 9K's block RAM is too small for 64 KB, so its SoC has no RAM at
 0x8000–0xBFFF (`RAM_HOLE`), the `static` predictor and 256 bytes of console

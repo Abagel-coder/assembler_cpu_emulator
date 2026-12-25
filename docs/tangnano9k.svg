@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 490" font-family="system-ui,Arial,sans-serif">
+<title>The CPU on the Tang Nano 9K</title>
+<defs>
+<marker id="a1e9e57" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#1e9e57"/></marker>
+<marker id="b1e9e57" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#1e9e57"/></marker>
+<marker id="a3f6fd1" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#3f6fd1"/></marker>
+<marker id="b3f6fd1" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#3f6fd1"/></marker>
+<marker id="ad9731a" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 z" fill="#d9731a"/></marker>
+<marker id="bd9731a" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M9 0 L0 4 L9 8 z" fill="#d9731a"/></marker>
+</defs>
+<rect width="1100" height="490" fill="#ffffff"/>
+<text x="550" y="30" text-anchor="middle" font-size="18" fill="#1a1a1a" font-weight="600">The CPU on the Tang Nano 9K</text>
+<rect x="250" y="60" width="495" height="400" rx="12" fill="#fafbfc" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="268" y="86" text-anchor="start" font-size="14" fill="#555" font-weight="600">FPGA</text>
+<path d="M 180 218 L 215 218 L 215 135 L 280 135" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 280 325 L 215 325 L 215 268 L 180 268" fill="none" stroke="#d9731a" stroke-width="2" marker-end="url(#ad9731a)"/>
+<rect x="30" y="195" width="150" height="96" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="105" y="239.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Computer</text>
+<text x="105" y="258.75" text-anchor="middle" font-size="12.5" fill="#555">tools/load.py</text>
+<text x="105" y="314" text-anchor="middle" font-size="12.5" fill="#555">USB serial,</text>
+<text x="105" y="331" text-anchor="middle" font-size="12.5" fill="#555">115200 baud</text>
+<rect x="280" y="105" width="115" height="60" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="337.5" y="131.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Receive</text>
+<text x="337.5" y="150.75" text-anchor="middle" font-size="12.5" fill="#555">serial in</text>
+<rect x="435" y="105" width="120" height="60" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="495" y="140.25" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Loader</text>
+<rect x="600" y="105" width="120" height="60" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="660" y="131.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">RAM</text>
+<text x="660" y="150.75" text-anchor="middle" font-size="12.5" fill="#555">48 KB</text>
+<rect x="435" y="205" width="120" height="56" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="495" y="229.4" text-anchor="middle" font-size="14" fill="#1a1a1a" font-weight="600">Console input</text>
+<text x="495" y="248.4" text-anchor="middle" font-size="12.5" fill="#555">256 bytes</text>
+<rect x="600" y="205" width="120" height="150" rx="8" fill="#e8f7ee" stroke="#1e9e57" stroke-width="1.5"/>
+<text x="660" y="268.25" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Pipeline</text>
+<text x="660" y="287.25" text-anchor="middle" font-size="12.5" fill="#555">3.375 MHz</text>
+<text x="660" y="304.25" text-anchor="middle" font-size="12.5" fill="#555">static predictor</text>
+<rect x="435" y="295" width="120" height="60" rx="8" fill="#fdf1e6" stroke="#d9731a" stroke-width="1.5"/>
+<text x="495" y="321.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Printer</text>
+<text x="495" y="340.75" text-anchor="middle" font-size="12.5" fill="#555">output, registers</text>
+<rect x="280" y="295" width="115" height="60" rx="8" fill="#fdf1e6" stroke="#d9731a" stroke-width="1.5"/>
+<text x="337.5" y="321.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">Send</text>
+<text x="337.5" y="340.75" text-anchor="middle" font-size="12.5" fill="#555">serial out</text>
+<path d="M 395 135 L 435 135" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 555 135 L 600 135" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 495 165 L 495 205" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 555 233 L 600 233" fill="none" stroke="#3f6fd1" stroke-width="2" marker-end="url(#a3f6fd1)"/>
+<path d="M 660 165 L 660 205" fill="none" stroke="#1e9e57" stroke-width="2" marker-end="url(#a1e9e57)" marker-start="url(#b1e9e57)"/>
+<path d="M 600 325 L 555 325" fill="none" stroke="#d9731a" stroke-width="2" marker-end="url(#ad9731a)"/>
+<path d="M 435 325 L 395 325" fill="none" stroke="#d9731a" stroke-width="2" marker-end="url(#ad9731a)"/>
+<path d="M 660 355 L 660 393" fill="none" stroke="#1e9e57" stroke-width="2" marker-end="url(#a1e9e57)"/>
+<rect x="600" y="393" width="120" height="50" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="660" y="414.05" text-anchor="middle" font-size="13" fill="#1a1a1a" font-weight="600">LED0</text>
+<text x="660" y="433.05" text-anchor="middle" font-size="12.5" fill="#555">lit during a run</text>
+<rect x="435" y="393" width="120" height="50" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="495" y="422.55" text-anchor="middle" font-size="13" fill="#1a1a1a" font-weight="600">Reset button</text>
+<rect x="280" y="393" width="115" height="50" rx="8" fill="#f4f5f7" stroke="#8a8f98" stroke-width="1.5"/>
+<text x="337.5" y="414.05" text-anchor="middle" font-size="13" fill="#1a1a1a" font-weight="600">PLL</text>
+<text x="337.5" y="433.05" text-anchor="middle" font-size="12.5" fill="#555">27 to 3.375 MHz</text>
+<text x="955" y="78" text-anchor="middle" font-size="14" fill="#555" font-weight="600">Memory map</text>
+<rect x="845" y="92" width="220" height="76" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="955" y="126.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">RAM, 16 KB</text>
+<text x="955" y="145.75" text-anchor="middle" font-size="12.5" fill="#555">hardware stack, grows down</text>
+<rect x="845" y="172" width="220" height="76" rx="8" fill="#fdecea" stroke="#d64533" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="955" y="206.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">No RAM, 16 KB</text>
+<text x="955" y="225.75" text-anchor="middle" font-size="12.5" fill="#555">any access halts the CPU</text>
+<rect x="845" y="252" width="220" height="156" rx="8" fill="#eaf0fd" stroke="#3f6fd1" stroke-width="1.5"/>
+<text x="955" y="326.75" text-anchor="middle" font-size="15" fill="#1a1a1a" font-weight="600">RAM, 32 KB</text>
+<text x="955" y="345.75" text-anchor="middle" font-size="12.5" fill="#555">code, data and the C stack</text>
+<text x="837" y="94" text-anchor="end" font-size="12.5" fill="#555">0x10000</text>
+<text x="837" y="174" text-anchor="end" font-size="12.5" fill="#555">0xC000</text>
+<text x="837" y="254" text-anchor="end" font-size="12.5" fill="#555">0x8000</text>
+<text x="837" y="414" text-anchor="end" font-size="12.5" fill="#555">0x0000</text>
+<text x="955" y="436" text-anchor="middle" font-size="12.5" fill="#555">26 of 26 block RAMs used:</text>
+<text x="955" y="454" text-anchor="middle" font-size="12.5" fill="#555">24 for RAM, 2 for the predictor</text>
+</svg>
