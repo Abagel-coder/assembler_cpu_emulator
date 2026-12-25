@@ -21,7 +21,7 @@ assembler, and an emulator form a source → assembly → binary → execution s
 - **`rtl/`** — Verilog implementations of the ISA: a single-cycle core and a
   five-stage pipeline with `pipe`'s branch predictors and L1 caches that takes
   exactly the cycles `pipe` predicts, both checked against `emu`, and an SoC
-  around the pipeline that builds into a Tang Nano 20K bitstream; see
+  around the pipeline that builds for the Tang Nano 20K and 9K FPGA boards; see
   [Verilog cores](#verilog-cores)
 
 ```
@@ -33,12 +33,13 @@ assembler, and an emulator form a source → assembly → binary → execution s
 ## Build & test
 
 ```sh
-make           # builds mcc, asm, emu, disasm, dbg, pipe, bin2hex into build/
-make test      # CPU, assembler, integration, pipeline, compiler, debugger, and round-trip suites
-make rtl-test  # Verilog cores vs. emu on every example (needs Icarus Verilog)
-make rtl-cosim # Verilog cores and emu's core in lockstep, plus random programs (needs Verilator)
-make soc-test  # the SoC, loaded and run over its serial port, vs. emu (needs Icarus Verilog)
-make fpga      # Tang Nano 20K bitstream (needs Yosys, nextpnr-himbaechel, gowin_pack)
+make            # builds mcc, asm, emu, disasm, dbg, pipe, bin2hex into build/
+make test       # CPU, assembler, integration, pipeline, compiler, debugger, and round-trip suites
+make rtl-test   # Verilog cores vs. emu on every example (needs Icarus Verilog)
+make rtl-cosim  # Verilog cores and emu's core in lockstep, plus random programs (needs Verilator)
+make soc-test   # the SoC, loaded and run over its serial port, vs. emu (needs Icarus Verilog)
+make board-test # tools/load.py running every example on a simulated board, vs. emu (needs Verilator)
+make fpga       # Tang Nano 20K bitstream, or BOARD=tangnano9k (needs Yosys, nextpnr-himbaechel, gowin_pack)
 ```
 
 ## Quick start
@@ -393,15 +394,15 @@ vvp build/cpu_pipe.vvp +hex=bs.hex           # program output, then the register
 python3 tools/randprog.py --seed 7 out       # out/rand_00007.asm and its console input
 ```
 
-### SoC and Tang Nano 20K
+### SoC and FPGA boards
 
 `rtl/soc.v` puts `cpu_pipe`, with the `tournament3` predictor unless its
 `PREDICTOR` parameter says otherwise and with no caches, together with 64 KB of
-dual-port block RAM and an 8N1 serial port (`rtl/uart_tx.v`, `rtl/uart_rx.v`).
-After reset, and after each program, it waits on the serial port for a program,
-all little-endian: `L`, the word count (2 bytes), the words (4 bytes each), the
-console input length (2 bytes) and the console input. It clears the rest of RAM
-and runs the program:
+dual-port block RAM (48 KB with `RAM_HOLE`, which leaves out 0x8000–0xBFFF) and
+an 8N1 serial port (`rtl/uart_tx.v`, `rtl/uart_rx.v`). After reset, and after
+each program, it waits on the serial port for a program, all little-endian: `L`,
+the word count (2 bytes), the words (4 bytes each), the console input length (2
+bytes) and the console input. It clears the rest of RAM and runs the program:
 
 - OUT and stores to 0xE000 print the number in decimal and a newline; stores to
   0xE004 print the byte, except that a NUL prints nothing, as in `emu`.
@@ -418,16 +419,47 @@ requires the bytes before the 0x00 to equal `emu`'s stdout. RAM starts out
 filled with nonzero words, and one run loads `tests/soc/zero_ram.asm` right
 after `tests/rtl/stack_mmio.asm` to check that each load clears RAM.
 
-`fpga/tangnano20k.v` and `fpga/tangnano20k.cst` put the SoC on a Tang Nano 20K:
-the board's USB serial port at 115200 baud, the button on pin 88 as reset, and
-LED0 lit while a program runs. The one-cycle divide keeps the core under 8 MHz,
-so the PLL turns the 27 MHz oscillator into 6.75 MHz. `make fpga` builds
-`build/tangnano20k.fs` with Yosys, nextpnr-himbaechel and gowin_pack; the design
-uses 38 of the 46 block RAMs and 28% of the LUTs, and nextpnr's timing analysis
-puts its maximum clock at 8.02 MHz.
+`fpga/` has a top level and a pin file for each board, and `make fpga
+BOARD=<board>` builds `build/<board>.fs` with Yosys, nextpnr-himbaechel and
+gowin_pack. Both boards use their USB serial port at 115200 baud, one button as
+reset, and LED0, lit while a program runs. The one-cycle divide limits the
+clock, so the PLL divides the 27 MHz oscillator down:
+
+| Board | `BOARD=` | Reset button | Clock | Maximum by nextpnr | Block RAMs | LUTs |
+|---|---|---|--:|--:|--:|--:|
+| Tang Nano 20K | `tangnano20k` (default) | pin 88 | 6.75 MHz | 7.86 MHz | 38 of 46 | 28% |
+| Tang Nano 9K | `tangnano9k` | pin 4 | 3.375 MHz | 4.51 MHz | 26 of 26 | 71% |
+
+The 9K's block RAM is too small for 64 KB, so its SoC has no RAM at
+0x8000–0xBFFF (`RAM_HOLE`), the `static` predictor and 256 bytes of console
+input. A fetch, load, store or stack access in the gap halts the program, as one
+past 64 KB does. No example or test program uses the gap: code and data sit
+below 0x8000, the C compiler's stack starts at 0x8000 and the hardware stack at
+0x10000, and both grow down.
+
+`tools/load.py` runs a program on a board: it sends the program and its console
+input in the format above over the board's serial port, then prints what comes
+back up to the 0x00. It needs only Python 3 on macOS or Linux. `sh
+tests/board_test.sh PORT` runs every example, every `tests/rtl/` and
+`tests/soc/` program and 50 random programs (`BOARD_RANDOM_PROGRAMS`) through
+it, and requires the same output as `emu`. `make board-test BOARD=<board>` runs
+the same test without a board: `build/soc_pty_<board>` is the board's top level
+in Verilator behind a pseudo-terminal, with `sim/rPLL.v` in place of the PLL.
+If a run is cut short, press the reset button before loading the next program.
+
+The 9K build has run on a real Tang Nano 9K, where `tests/board_test.sh` matched
+`emu` on all 28 named programs and on 250 random ones (seeds 1–250). Separate
+programs confirmed there that loads, stores, fetches and stack accesses in the
+gap halt, and that the words on either side of it work. The reset button and
+LED0 haven't been checked. The 20K build hasn't run on a real board, so its PLL
+settings and pins are unconfirmed.
 
 ```sh
 vvp build/soc.vvp +hex=bs.hex                # bs.bin loaded over the serial port, then run
+make fpga BOARD=tangnano9k                   # build/tangnano9k.fs
+openFPGALoader -b tangnano9k build/tangnano9k.fs   # load it into the FPGA until power-off
+python3 tools/load.py PORT bs.bin            # PORT: the board's serial port, e.g. /dev/cu.usbserial-*
+sh tests/board_test.sh PORT                  # every example on the board vs. emu
 ```
 
 ---
@@ -448,7 +480,9 @@ rtl/       isa.vh alu.v regfile.v              # ISA constants, ALU, register fi
            cpu_single.v cpu_pipe.v             # single-cycle and pipelined cores
            uart_tx.v uart_rx.v soc.v           # serial port, SoC
 sim/       tb.v soc_tb.v cosim.cpp             # Icarus testbenches, Verilator lockstep harness
+           soc_pty.cpp rPLL.v                  # a board behind a pseudo-terminal
 fpga/      tangnano20k.v tangnano20k.cst       # Tang Nano 20K top level and pins
+           tangnano9k.v tangnano9k.cst         # Tang Nano 9K top level and pins
 examples/  factorial fibonacci bubble_sort nested_loops gcd recursive
            streaming ooo mmio                  # .asm
            straight factorial control funcs fib pointers arrays   # .c
@@ -456,6 +490,8 @@ tests/     test_cpu_core test_assembler test_integration test_pipe test_compiler
            roundtrip.sh dbg_test.sh cc_test.sh cc_difftest.sh
            rtl_test.sh rtl_cosim.sh rtl/       # Verilog core tests and edge-case programs
            soc_test.sh soc/                    # SoC test and its RAM-clear program
+           board_test.sh                       # every example on a board vs. emu
 tools/     run_suite.sh (CSV sweeps)  plot.py (SVG charts)
            randprog.py (random programs for rtl-cosim)
+           load.py (runs a program on a board over its serial port)
 ```

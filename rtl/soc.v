@@ -7,11 +7,13 @@
 // input the way emu's scanf("%lu") does, and 0 once it runs out. At the halt it
 // prints emu's register dump, then 0x00. Like emu, it prints nothing for a NUL
 // character, so 0x00 only ever ends a run. PREDICTOR picks the core's branch
-// predictor, as in cpu_pipe; the default is pipe's tournament3.
+// predictor, as in cpu_pipe; the default is pipe's tournament3. RAM_HOLE 1 leaves
+// out 0x8000-0xBFFF, for 48 KB of RAM; programs that use it halt there.
 module soc #(
     parameter CLKS_PER_BIT = 234,
     parameter IN_BITS      = 10,      // console input: up to 2**IN_BITS bytes
-    parameter PREDICTOR    = 6
+    parameter PREDICTOR    = 6,
+    parameter RAM_HOLE     = 0
 ) (
     input  clk,
     input  rst,
@@ -53,7 +55,7 @@ module soc #(
     wire         con_ready = con_rd ? p_state == P_DONE : e_state == E_IDLE;
 
     /* verilator lint_off PINCONNECTEMPTY */
-    cpu_pipe #(.PREDICTOR(PREDICTOR)) core (
+    cpu_pipe #(.PREDICTOR(PREDICTOR), .RAM_HOLE(RAM_HOLE)) core (
         .clk(clk), .rst(rst || mode == LOAD || mode == CLEAR),
         .imem_addr(imem_addr), .imem_rdata(imem_rdata),
         .dmem_addr(dmem_addr), .dmem_wdata(dmem_wdata), .dmem_we(dmem_we),
@@ -72,7 +74,7 @@ module soc #(
     // port B writes in the same cycle is undefined (no_rw_check), which the
     // pipeline never depends on; otherwise Yosys builds two copies of the RAM.
     (* no_rw_check *)
-    reg  [31:0] ram [0:16383];
+    reg  [31:0] ram [0:(RAM_HOLE != 0 ? 12288 : 16384) - 1];
     reg  [14:0] ld_next;            // next word the loader writes; 16384 when RAM is full
     reg  [23:0] ld_word;            // the first three bytes of the word being received
     reg  [1:0]  ld_byte;
@@ -85,13 +87,22 @@ module soc #(
     wire [13:0] b_addr   = mode == RUN ? dmem_addr : ld_next[13:0];
     wire [31:0] b_wdata  = mode == RUN ? dmem_wdata : mode == CLEAR ? 32'd0 : {rx_data, ld_word};
 
-    always @(posedge clk) imem_rdata <= ram[imem_addr];
+    // With RAM_HOLE, the 16 KB from 0xC000 sit right after the 32 KB from 0.
+    function [13:0] ram_word(input [13:0] a);
+        ram_word = RAM_HOLE != 0 && a[13] ? {2'b10, a[11:0]} : a;
+    endfunction
+
+    wire        b_hole   = RAM_HOLE != 0 && b_addr[13:12] == 2'b10;
+
+    always @(posedge clk) imem_rdata <= ram[ram_word(imem_addr)];
 
     always @(posedge clk)
-        if (b_we) ram[b_addr] <= b_wdata;
-        else dmem_rdata <= ram[b_addr];
+        if (b_we && !b_hole) ram[ram_word(b_addr)] <= b_wdata;
+        else dmem_rdata <= ram[ram_word(b_addr)];
 
-    // Console input, filled by the loader and read by the parser.
+    // Console input, filled by the loader and read by the parser; up to 256
+    // bytes go in LUT RAM, to leave the block RAMs for the rest.
+    (* ram_style = IN_BITS > 8 ? "auto" : "distributed" *)
     reg  [7:0]       ibuf [0:(1 << IN_BITS) - 1];
     reg  [IN_BITS:0] in_len, p_pos;
     reg  [7:0]       ib_q;          // the byte at p_pos, one cycle after p_pos settles

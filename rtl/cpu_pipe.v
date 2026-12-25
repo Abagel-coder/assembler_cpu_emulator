@@ -27,6 +27,8 @@
 // pipeline in MEM for MISS_PENALTY cycles. As in pipe, device addresses and
 // faulting accesses look up the D-cache too, and fetches behind a mispredicted
 // branch never touch the I-cache.
+// With RAM_HOLE 1 there is no RAM at 0x8000-0xBFFF: a fetch or an access there
+// faults like one past 64 KB.
 module cpu_pipe #(
     parameter FORWARD      = 1,
     parameter PREDICTOR    = 0,     // 0 none, 1 static, 2 1bit, 3 2bit, 4 gshare, 5 tournament, 6 tournament3
@@ -38,7 +40,8 @@ module cpu_pipe #(
     parameter DCACHE_ASSOC = 1,
     parameter DCACHE_BLOCK = 16,    // bytes
     parameter CACHE_FIFO   = 0,     // 1: FIFO replacement, 0: LRU
-    parameter MISS_PENALTY = 10     // 2 or more
+    parameter MISS_PENALTY = 10,    // 2 or more
+    parameter RAM_HOLE     = 0      // 1: no RAM at 0x8000-0xBFFF
 ) (
     input              clk,
     input              rst,
@@ -274,7 +277,8 @@ module cpu_pipe #(
     wire [31:0] addr    = e_op == OP_LOAD                    ? b + e_imm :
                           e_op == OP_STORE                   ? a + e_imm :
                           e_op == OP_PUSH || e_op == OP_CALL ? sp - 32'd4 : sp;
-    wire        addr_ok = addr[1:0] == 2'd0 && addr[31:16] == 16'd0;
+    wire        addr_ok = addr[1:0] == 2'd0 && addr[31:16] == 16'd0 &&
+                          (RAM_HOLE == 0 || addr[15:14] != 2'b10);
     wire        mmio    = addr[31:4] == MMIO_PAGE;
     wire [31:0] wdata   = e_op == OP_CALL ? e_pc4 : e_op == OP_STORE ? b : a;
 
@@ -419,7 +423,7 @@ module cpu_pipe #(
     // here a branch writes them in EX, so fetch counts the branches in ID and
     // EX at their predicted direction, which is their outcome whenever the
     // instruction in IF is on the right path.
-    wire        fetch_ok = pc[1:0] == 2'd0 && pc[31:16] == 16'd0;
+    wire        fetch_ok = pc[1:0] == 2'd0 && pc[31:16] == 16'd0 && (RAM_HOLE == 0 || pc[15:14] != 2'b10);
     wire        live     = !rst && !halted;
 
     // An instruction that misses in the I-cache waits in IF and fills its line

@@ -38,10 +38,22 @@ cache4   := -GPREDICTOR=4 -GICACHE_SIZE=64 -GICACHE_ASSOC=1 -GICACHE_BLOCK=8 \
 COSIM    := $(BUILD)/cosim $(BUILD)/cosim_pipe $(BUILD)/cosim_pipe_nofwd $(PRED_FWD) $(PRED_NOFWD) \
             $(PRED_HIST2) $(CACHE_COSIM)
 SOC_SRC  := rtl/uart_tx.v rtl/uart_rx.v rtl/soc.v
-FPGA_SRC := rtl/alu.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_pipe.v $(SOC_SRC) \
-            fpga/tangnano20k.v
+FPGA_SRC := rtl/alu.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_pipe.v $(SOC_SRC)
 
-.PHONY: all test rtl-test rtl-lint rtl-cosim soc-test fpga clean
+# Boards for fpga and board-test. BTN_IDLE is the level of the released button.
+BOARD ?= tangnano20k
+DEVICE_tangnano20k := GW2AR-LV18QN88C8/I7
+FAMILY_tangnano20k := GW2A-18C
+FREQ_tangnano20k   := 6.75
+CLKS_tangnano20k   := 59
+BTN_tangnano20k    := 0
+DEVICE_tangnano9k  := GW1NR-LV9QN88PC6/I5
+FAMILY_tangnano9k  := GW1N-9C
+FREQ_tangnano9k    := 3.375
+CLKS_tangnano9k    := 29
+BTN_tangnano9k     := 1
+
+.PHONY: all test rtl-test rtl-lint rtl-cosim soc-test board-test fpga clean
 
 all: $(BUILD)/emu $(BUILD)/asm $(BUILD)/disasm $(BUILD)/pipe $(BUILD)/dbg $(BUILD)/mcc \
      $(BUILD)/bin2hex
@@ -111,6 +123,16 @@ rtl-test: $(RTL_VVP) $(BUILD)/bin2hex $(BUILD)/emu $(BUILD)/asm $(BUILD)/mcc
 soc-test: $(BUILD)/soc.vvp $(BUILD)/bin2hex $(BUILD)/emu $(BUILD)/asm $(BUILD)/mcc
 	sh tests/soc_test.sh
 
+# A board's top level behind a pseudo-terminal, standing in for the board for
+# tools/load.py.
+$(BUILD)/soc_pty_%: sim/soc_pty.cpp sim/rPLL.v fpga/%.v $(FPGA_SRC) rtl/isa.vh | $(BUILD)
+	verilator --cc --exe --build -j 0 -Irtl --prefix Vboard --top-module $* -Mdir $@.dir \
+	    -CFLAGS -std=c++17 -CFLAGS -DCLKS_PER_BIT=$(CLKS_$*) -CFLAGS -DBTN_IDLE=$(BTN_$*) \
+	    -o $(CURDIR)/$@ sim/soc_pty.cpp sim/rPLL.v fpga/$*.v $(FPGA_SRC)
+
+board-test: $(BUILD)/soc_pty_$(BOARD) $(BUILD)/emu $(BUILD)/asm $(BUILD)/mcc
+	SOC_PTY=$(BUILD)/soc_pty_$(BOARD) sh tests/board_test.sh
+
 rtl-lint:
 	verilator --lint-only -Wall -Irtl --top-module cpu_single $(RTL_SRC)
 	verilator --lint-only -Wall -Irtl --top-module cpu_pipe $(RTL_SRC)
@@ -123,20 +145,24 @@ rtl-lint:
 	    verilator --lint-only -Wall -Irtl --top-module cpu_pipe $$c $(RTL_SRC) || exit 1; \
 	done
 	verilator --lint-only -Wall -Irtl --top-module soc $(RTL_SRC) $(SOC_SRC)
+	verilator --lint-only -Wall -Irtl --top-module soc -GRAM_HOLE=1 -GPREDICTOR=1 -GIN_BITS=8 \
+	    $(RTL_SRC) $(SOC_SRC)
 
-# Tang Nano 20K bitstream: needs Yosys, nextpnr-himbaechel and gowin_pack on PATH.
-$(BUILD)/tangnano20k.json: $(FPGA_SRC) rtl/isa.vh | $(BUILD)
-	yosys -q -l $(BUILD)/tangnano20k-synth.log \
-	    -p "read_verilog -Irtl $(FPGA_SRC); synth_gowin -top tangnano20k -json $@"
+# The bitstream for $(BOARD), build/$(BOARD).fs: needs Yosys,
+# nextpnr-himbaechel and gowin_pack on PATH.
+$(BUILD)/$(BOARD).json: fpga/$(BOARD).v $(FPGA_SRC) rtl/isa.vh | $(BUILD)
+	yosys -q -l $(BUILD)/$(BOARD)-synth.log \
+	    -p "read_verilog -Irtl $(FPGA_SRC) $<; synth_gowin -top $(BOARD) -json $@"
 
-$(BUILD)/tangnano20k-pnr.json: $(BUILD)/tangnano20k.json fpga/tangnano20k.cst
-	nextpnr-himbaechel -q -l $(BUILD)/tangnano20k-pnr.log --json $< --write $@ \
-	    --device GW2AR-LV18QN88C8/I7 --vopt family=GW2A-18C --vopt cst=fpga/tangnano20k.cst --freq 6.75
+$(BUILD)/$(BOARD)-pnr.json: $(BUILD)/$(BOARD).json fpga/$(BOARD).cst
+	nextpnr-himbaechel -q -l $(BUILD)/$(BOARD)-pnr.log --json $< --write $@ \
+	    --device $(DEVICE_$(BOARD)) --vopt family=$(FAMILY_$(BOARD)) --vopt cst=fpga/$(BOARD).cst \
+	    --freq $(FREQ_$(BOARD))
 
-$(BUILD)/tangnano20k.fs: $(BUILD)/tangnano20k-pnr.json
-	gowin_pack -d GW2A-18C -o $@ $<
+$(BUILD)/$(BOARD).fs: $(BUILD)/$(BOARD)-pnr.json
+	gowin_pack -d $(FAMILY_$(BOARD)) -o $@ $<
 
-fpga: $(BUILD)/tangnano20k.fs
+fpga: $(BUILD)/$(BOARD).fs
 
 $(BUILD)/core/%.o: src/%.c | $(BUILD)/core
 	$(CC) $(CFLAGS) -c $< -o $@

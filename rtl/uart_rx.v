@@ -9,7 +9,8 @@ module uart_rx #(
     output reg       valid      // high for one cycle when data holds a new byte
 );
     localparam W = $clog2(CLKS_PER_BIT);
-    localparam [W-1:0] LAST = CLKS_PER_BIT - 1, HALF = CLKS_PER_BIT / 2 - 1;
+    localparam integer LAST_N = CLKS_PER_BIT - 1, HALF_N = CLKS_PER_BIT / 2 - 1;
+    localparam [W-1:0] LAST = LAST_N[W-1:0], HALF = HALF_N[W-1:0];
 
     reg         rx1, rx2;       // synchronizer
     reg [3:0]   bit_n;          // 0 idle, 1 start bit, 2-9 data bits, 10 stop bit

@@ -10,7 +10,8 @@ module uart_tx #(
     output       tx
 );
     localparam W = $clog2(CLKS_PER_BIT);
-    localparam [W-1:0] LAST = CLKS_PER_BIT - 1;
+    localparam integer LAST_N = CLKS_PER_BIT - 1;
+    localparam [W-1:0] LAST = LAST_N[W-1:0];
 
     reg [9:0]   frame;      // bits still to send, LSB first; all ones when idle
     reg [3:0]   left;

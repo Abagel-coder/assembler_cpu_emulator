@@ -29,3 +29,5 @@ jobs:
         run: make rtl-cosim
       - name: SoC over its serial port vs. emu
         run: make soc-test
+      - name: Serial loader on the simulated boards vs. emu
+        run: make board-test && make board-test BOARD=tangnano9k
