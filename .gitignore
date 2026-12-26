@@ -4,3 +4,4 @@ results/
 *.bin
 *.dSYM/
 *.hex
+__pycache__/

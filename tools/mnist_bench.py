@@ -115,7 +115,20 @@ def pipe_cycles(binary):
     return int(f[5]), int(f[12])
 
 
-def measure(kernel, model, layout, index):
+def load_data(model_path, test_path):
+    """Weights, biases, images and labels."""
+    m, t = np.load(model_path), np.load(test_path)
+    return (m["w"].astype(np.float64), m["b"].astype(np.float64),
+            t["images"].astype(np.float64), t["labels"])
+
+
+def sample_images(labels):
+    """The first two test images of each digit."""
+    return sorted(i for d in range(10) for i in np.flatnonzero(labels == d)[:2].tolist())
+
+
+def build(kernel, model, layout, index):
+    """Assemble a kernel with its weights and one image: the source and the path without .bin."""
     with open(f"bench/mnist/{kernel}.asm") as f:
         source = f.read()
     path = f"{BUILD}/{kernel}_{index}"
@@ -125,7 +138,11 @@ def measure(kernel, model, layout, index):
             f.write(f"\n.org {org:#x}\n")
             f.writelines(f".word {v & 0xFFFFFFFF:#x}\n" for v in words.tolist())
     run("build/asm", path + ".asm", "-o", path + ".bin")
+    return source, path
 
+
+def measure(kernel, model, layout, index):
+    source, path = build(kernel, model, layout, index)
     instructions, cycles = pipe_cycles(path + ".bin")
     counts = dict.fromkeys(GROUPS, 0)
     counts["stalls"] = cycles - instructions
@@ -150,9 +167,7 @@ def main():
     ap.add_argument("model")
     ap.add_argument("test")
     args = ap.parse_args()
-    m, t = np.load(args.model), np.load(args.test)
-    w, b = m["w"].astype(np.float64), m["b"].astype(np.float64)
-    images, labels = t["images"].astype(np.float64), t["labels"]
+    w, b, images, labels = load_data(args.model, args.test)
     os.makedirs(BUILD, exist_ok=True)
 
     n = len(images)
@@ -166,7 +181,7 @@ def main():
               f"{(x.pixels > 0).sum(1).mean():.1f} of 784 pixels and {words.mean():.1f} of 196 "
               "pixel words nonzero")
 
-    sample = sorted(i for d in range(10) for i in np.flatnonzero(labels == d)[:2].tolist())
+    sample = sample_images(labels)
     print(f"\ntest images {sample}\n")
     print(f"{'mean cycles':20}{'total':>8}" + "".join(f"{g:>10}" for g in GROUPS)
           + f"{'all images':>12}{'fit error':>11}")
