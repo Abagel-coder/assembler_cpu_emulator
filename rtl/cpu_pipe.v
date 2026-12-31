@@ -91,24 +91,24 @@ module cpu_pipe #(
     function reads_rd(input [5:0] op);
         case (op)
             OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_AND, OP_OR, OP_XOR, OP_NOT, OP_SHL, OP_SHR,
-            OP_STORE, OP_PUSH, OP_OUT: reads_rd = 1'b1;
-            default:                   reads_rd = 1'b0;
+            OP_MAC4, OP_STORE, OP_PUSH, OP_OUT: reads_rd = 1'b1;
+            default:                            reads_rd = 1'b0;
         endcase
     endfunction
 
     function reads_rs(input [5:0] op);
         case (op)
             OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_AND, OP_OR, OP_XOR, OP_SHL, OP_SHR,
-            OP_MOV, OP_LOAD, OP_STORE: reads_rs = 1'b1;
-            default:                   reads_rs = 1'b0;
+            OP_MAC4, OP_MOV, OP_LOAD, OP_STORE: reads_rs = 1'b1;
+            default:                            reads_rs = 1'b0;
         endcase
     endfunction
 
     function writes_rd(input [5:0] op);
         case (op)
             OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_AND, OP_OR, OP_XOR, OP_NOT, OP_SHL, OP_SHR,
-            OP_MOV, OP_LOAD, OP_LOADI, OP_POP, OP_IN: writes_rd = 1'b1;
-            default:                                  writes_rd = 1'b0;
+            OP_MAC4, OP_MOV, OP_LOAD, OP_LOADI, OP_POP, OP_IN: writes_rd = 1'b1;
+            default:                                           writes_rd = 1'b0;
         endcase
     endfunction
 
@@ -130,9 +130,10 @@ module cpu_pipe #(
 
     // Does instruction c read a register or flag that instruction p writes?
     function depends(input [5:0] c_op, input [2:0] c_rd, input [2:0] c_rs,
-                     input [5:0] p_op, input [2:0] p_rd);
+                     input [2:0] c_rt, input [5:0] p_op, input [2:0] p_rd);
         depends = (writes_rd(p_op) && ((reads_rd(c_op) && p_rd == c_rd) ||
-                                       (reads_rs(c_op) && p_rd == c_rs))) ||
+                                       (reads_rs(c_op) && p_rd == c_rs) ||
+                                       (c_op == OP_MAC4 && p_rd == c_rt))) ||
                   (sets_flags(p_op) && reads_flags(c_op));
     endfunction
 
@@ -195,7 +196,7 @@ module cpu_pipe #(
     reg  [IWB-1:0] d_icw;
 
     reg         e_valid, e_bad, e_taken, e_hit, e_ict, e_icm;
-    reg  [31:0] e_pc, e_insn, e_a, e_b;
+    reg  [31:0] e_pc, e_insn, e_a, e_b, e_t;
     reg  [2:0]  e_zon;          // Z O N as read in ID
     reg  [13:0] e_target;
     reg  [9:0]  e_hist;
@@ -229,31 +230,32 @@ module cpu_pipe #(
     wire [5:0]  d_op = d_insn[31:26];
     wire [2:0]  d_rd = d_insn[25:23];
     wire [2:0]  d_rs = d_insn[22:20];
+    wire [2:0]  d_rt = d_insn[19:17];      // MAC4 only
     wire [2:0]  w_rd = w_insn[25:23];
-    wire [31:0] rf_a, rf_b;
+    wire [31:0] rf_a, rf_b, rf_t;
 
     // Written in WB and read in ID; reading the register being written gives
     // the new value.
-    /* verilator lint_off PINCONNECTEMPTY */
     regfile u_rf (
         .clk(clk), .rst(rst), .we(!halted && !hold && w_rd_we), .waddr(w_rd), .wdata(w_val),
-        .raddr_a(d_rd), .raddr_b(d_rs), .raddr_c(3'd0),     // port c is for MAC4, still to come
-        .rdata_a(rf_a), .rdata_b(rf_b), .rdata_c(), .regs(arch_regs)
+        .raddr_a(d_rd), .raddr_b(d_rs), .raddr_c(d_rt),
+        .rdata_a(rf_a), .rdata_b(rf_b), .rdata_c(rf_t), .regs(arch_regs)
     );
-    /* verilator lint_on PINCONNECTEMPTY */
 
     wire [31:0] d_a   = w_rd_we && w_rd == d_rd ? w_val : rf_a;
     wire [31:0] d_b   = w_rd_we && w_rd == d_rs ? w_val : rf_b;
+    wire [31:0] d_t   = w_rd_we && w_rd == d_rt ? w_val : rf_t;
     wire [2:0]  d_zon = {w_zn_we ? w_flags[3] : fz, w_co_we ? w_flags[1] : fo,
                          w_zn_we ? w_flags[0] : fn};
 
     wire [5:0]  e_op  = e_insn[31:26];
     wire [2:0]  e_rd  = e_insn[25:23];
     wire [2:0]  e_rs  = e_insn[22:20];
+    wire [2:0]  e_rt  = e_insn[19:17];
     wire [5:0]  m_op  = m_insn[31:26];
     wire [2:0]  m_rd  = m_insn[25:23];
-    wire        dep_e = e_valid && depends(d_op, d_rd, d_rs, e_op, e_rd);
-    wire        dep_m = m_valid && depends(d_op, d_rd, d_rs, m_op, m_rd);
+    wire        dep_e = e_valid && depends(d_op, d_rd, d_rs, d_rt, e_op, e_rd);
+    wire        dep_m = m_valid && depends(d_op, d_rd, d_rs, d_rt, m_op, m_rd);
     wire        stall = d_valid && (FORWARD != 0 ? dep_e && is_load(e_op) : dep_e || dep_m);
 
     // EX
@@ -264,16 +266,20 @@ module cpu_pipe #(
                         fwd && w_rd_we && w_rd == e_rd ? w_val : e_a;
     wire [31:0] b     = fwd && m_rd_we && m_rd == e_rs ? m_val :
                         fwd && w_rd_we && w_rd == e_rs ? w_val : e_b;
+    wire [31:0] t     = fwd && m_rd_we && m_rd == e_rt ? m_val :
+                        fwd && w_rd_we && w_rd == e_rt ? w_val : e_t;
     wire        xz    = fwd && m_zn_we ? m_flags[3] : fwd && w_zn_we ? w_flags[3] : e_zon[2];
     wire        xo    = fwd && m_co_we ? m_flags[1] : fwd && w_co_we ? w_flags[1] : e_zon[1];
     wire        xn    = fwd && m_zn_we ? m_flags[0] : fwd && w_zn_we ? w_flags[0] : e_zon[0];
 
-    wire [31:0] y;
+    wire [31:0] y, mac_y;
     wire        alu_z, alu_n, alu_c, alu_o;
 
     alu u_alu (
         .op(e_op), .a(a), .b(b), .y(y), .z(alu_z), .n(alu_n), .c(alu_c), .o(alu_o)
     );
+
+    mac4 u_mac4 (.acc(a), .a(b), .b(t), .y(mac_y));
 
     wire        mem_op  = e_op == OP_LOAD || e_op == OP_STORE || e_op == OP_PUSH ||
                           e_op == OP_POP  || e_op == OP_CALL  || e_op == OP_RET;
@@ -326,6 +332,10 @@ module cpu_pipe #(
                     rd_we = 1'b1;
                     zn_we = 1'b1;
                 end
+            OP_MAC4: begin          // the flags stay as they were
+                rd_we = 1'b1;
+                val   = mac_y;
+            end
             OP_MOV: begin
                 rd_we = 1'b1;
                 val   = b;
@@ -617,6 +627,7 @@ module cpu_pipe #(
             e_bad    <= d_bad;
             e_a      <= d_a;
             e_b      <= d_b;
+            e_t      <= d_t;
             e_zon    <= d_zon;
             e_taken  <= d_taken;
             e_hit    <= d_hit;
