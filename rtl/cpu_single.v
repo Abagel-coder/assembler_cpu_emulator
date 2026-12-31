@@ -44,10 +44,11 @@ module cpu_single (
     wire [5:0]  op   = insn[31:26];
     wire [2:0]  rd   = insn[25:23];
     wire [2:0]  rs   = insn[22:20];
+    wire [2:0]  rt   = insn[19:17];     // MAC4 only
     wire [31:0] imm  = {{12{insn[19]}}, insn[19:0]};
     wire [31:0] pc4  = pc + 32'd4;
 
-    wire [31:0] a, b, alu_y;
+    wire [31:0] a, b, t, alu_y, mac_y;
     wire        alu_z, alu_n, alu_c, alu_o;
 
     wire        mem_op   = op == OP_LOAD || op == OP_STORE || op == OP_PUSH ||
@@ -67,12 +68,15 @@ module cpu_single (
 
     regfile u_rf (
         .clk(clk), .rst(rst), .we(run && !hold && rd_we), .waddr(rd), .wdata(rd_val),
-        .raddr_a(rd), .raddr_b(rs), .rdata_a(a), .rdata_b(b), .regs(arch_regs)
+        .raddr_a(rd), .raddr_b(rs), .raddr_c(rt), .rdata_a(a), .rdata_b(b), .rdata_c(t),
+        .regs(arch_regs)
     );
 
     alu u_alu (
         .op(op), .a(a), .b(b), .y(alu_y), .z(alu_z), .n(alu_n), .c(alu_c), .o(alu_o)
     );
+
+    mac4 u_mac4 (.acc(a), .a(b), .b(t), .y(mac_y));
 
     always @(*) begin
         rd_we   = 1'b0;
@@ -109,6 +113,10 @@ module cpu_single (
                     rd_we = 1'b1;
                     zn_we = 1'b1;
                 end
+            OP_MAC4: begin          // the flags stay as they were
+                rd_we  = 1'b1;
+                rd_val = mac_y;
+            end
             OP_MOV: begin
                 rd_we  = 1'b1;
                 rd_val = b;

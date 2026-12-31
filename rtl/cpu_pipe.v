@@ -234,10 +234,13 @@ module cpu_pipe #(
 
     // Written in WB and read in ID; reading the register being written gives
     // the new value.
+    /* verilator lint_off PINCONNECTEMPTY */
     regfile u_rf (
         .clk(clk), .rst(rst), .we(!halted && !hold && w_rd_we), .waddr(w_rd), .wdata(w_val),
-        .raddr_a(d_rd), .raddr_b(d_rs), .rdata_a(rf_a), .rdata_b(rf_b), .regs(arch_regs)
+        .raddr_a(d_rd), .raddr_b(d_rs), .raddr_c(3'd0),     // port c is for MAC4, still to come
+        .rdata_a(rf_a), .rdata_b(rf_b), .rdata_c(), .regs(arch_regs)
     );
+    /* verilator lint_on PINCONNECTEMPTY */
 
     wire [31:0] d_a   = w_rd_we && w_rd == d_rd ? w_val : rf_a;
     wire [31:0] d_b   = w_rd_we && w_rd == d_rs ? w_val : rf_b;

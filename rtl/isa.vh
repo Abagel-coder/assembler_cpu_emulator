@@ -8,7 +8,7 @@ localparam [5:0] OP_NOP   = 6'h00, OP_HALT  = 6'h01,
                  OP_PUSH  = 6'h10, OP_POP   = 6'h11,
                  OP_JMP   = 6'h12, OP_JZ    = 6'h13, OP_JNZ   = 6'h14, OP_JG    = 6'h15,
                  OP_JL    = 6'h16, OP_CALL  = 6'h17, OP_RET   = 6'h18,
-                 OP_IN    = 6'h19, OP_OUT   = 6'h1A;
+                 OP_IN    = 6'h19, OP_OUT   = 6'h1A, OP_MAC4  = 6'h1B;
 
 // Device registers, reached only by LOAD/STORE: MMIO_PAGE is addr[31:4].
 localparam [27:0] MMIO_PAGE = 28'h0000E00;

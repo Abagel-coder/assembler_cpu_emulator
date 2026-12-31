@@ -7,7 +7,7 @@ BUILD   := build
 CORE_SRC := src/memory.c src/cpu.c src/isa.c src/device.c
 ASM_SRC  := src/lexer.c src/parser.c src/encoder.c src/isa.c
 CC_SRC   := src/clexer.c src/cparser.c src/cgen.c
-RTL_SRC  := rtl/alu.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_single.v rtl/cpu_pipe.v
+RTL_SRC  := rtl/alu.v rtl/mac4.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_single.v rtl/cpu_pipe.v
 CORE_OBJ := $(patsubst src/%.c,$(BUILD)/core/%.o,$(CORE_SRC))
 # cpu_pipe's PREDICTOR values for pipe's --predictor names
 PREDICTORS       := static 1bit 2bit gshare tournament tournament3
@@ -38,7 +38,7 @@ cache4   := -GPREDICTOR=4 -GICACHE_SIZE=64 -GICACHE_ASSOC=1 -GICACHE_BLOCK=8 \
 COSIM    := $(BUILD)/cosim $(BUILD)/cosim_pipe $(BUILD)/cosim_pipe_nofwd $(PRED_FWD) $(PRED_NOFWD) \
             $(PRED_HIST2) $(CACHE_COSIM)
 SOC_SRC  := rtl/uart_tx.v rtl/uart_rx.v rtl/soc.v
-FPGA_SRC := rtl/alu.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_pipe.v $(SOC_SRC)
+FPGA_SRC := rtl/alu.v rtl/mac4.v rtl/regfile.v rtl/pred_table.v rtl/cache_tags.v rtl/cpu_pipe.v $(SOC_SRC)
 
 # Boards for fpga and board-test. BTN_IDLE is the level of the released button.
 BOARD ?= tangnano20k
